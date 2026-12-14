@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block judul %}KRS {{ mhs.nama }}{% endblock %}
+{% block konten %}
+<p class="small" style="margin:0 0 10px"><a href="{% url 'administrasi:perwalian' %}">← Perwalian</a></p>
+<section class="hero hero--dalam">
+  {% include "partials/motif/batang.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">KRS {{ krs.semester }}</span>
+    <h1>{{ mhs.nama }}</h1>
+    <p>{{ mhs.npm }} · angkatan {{ mhs.angkatan }}</p>
+    <div class="hero__angka">
+      <div><small>Status</small><b>{{ krs.get_status_display }}</b></div>
+      <div><small>SKS diajukan</small><b>{{ krs.total_sks }}/{{ max_sks }}</b></div>
+      <div><small>IPK</small><b>{{ ringkasan.ipk|default:"–" }}</b></div>
+      <div><small>IPS terakhir</small><b>{{ khs_akhir.ips|default:"–" }}</b></div>
+      <div><small>UKT</small><b>{% if registrasi.status_ukt == 'LUNAS' %}Lunas{% else %}Belum{% endif %}</b></div>
+    </div>
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+<div class="grid grid-sidebar">
+  <div class="grid">
+    <section class="kartu">
+      <div class="kartu__judul"><h2>Kelas yang diajukan</h2>{% if krs.diajukan_at %}<span class="small muted">Diajukan {{ krs.diajukan_at|date:"d M Y, H.i" }}</span>{% endif %}</div>
+      {% include "administrasi/_tabel_krs.html" with detail=detail krs=krs %}
+      {% if krs.status == 'DISETUJUI' %}
+        <a class="tombol" style="margin-top:12px" href="{% url 'administrasi:krs_cetak' krs.pk %}" target="_blank" rel="noopener">Cetak KRS</a>
+      {% endif %}
+    </section>
+
+    {% if krs.status == 'DIAJUKAN' %}
+      <section class="kartu">
+        <h2>Keputusan</h2>
+        <form method="post" action="{% url 'administrasi:perwalian_putuskan' krs.pk %}">
+          {% csrf_token %}
+          <div class="field">
+            <label for="catatan">Catatan untuk mahasiswa <span class="muted small">(wajib bila meminta revisi)</span></label>
+            <textarea id="catatan" name="catatan" rows="3" maxlength="500" placeholder="mis. Ambil Machine Learning setelah Statistika Regresi lulus."></textarea>
+          </div>
+          <div class="chips">
+            <button class="tombol tombol--utama" type="submit" name="keputusan" value="DISETUJUI">Setujui KRS</button>
+            <button class="tombol" type="submit" name="keputusan" value="REVISI">Minta revisi</button>
+          </div>
+          <p class="catatan-sql">Diputuskan oleh <code>sp_putuskan_krs</code>: hanya dosen wali mahasiswa ini, hanya KRS berstatus Diajukan, revisi wajib bercatatan. Mahasiswa langsung mendapat notifikasi.</p>
+        </form>
+      </section>
+    {% elif krs.catatan %}
+      <section class="kartu"><h2>Catatan terakhir</h2><p style="margin:0">{{ krs.catatan }}</p>
+        <p class="small muted">Diputuskan {{ krs.diputuskan_at|date:"d M Y, H.i" }}.</p></section>
+    {% endif %}
+  </div>
+
+  <div class="grid">
+    <section class="kartu">
+      <h2>MK bermasalah</h2>
+      {% if bermasalah %}
+        <ul class="daftar small">{% for m in bermasalah %}<li><b>{{ m.mk_nama }}</b> <span class="lencana {% if m.huruf == 'E' %}lencana--critical{% else %}lencana--warning{% endif %}">{{ m.huruf }}</span><div class="daftar__meta"><span>{{ m.sks }} SKS</span><span>diambil {{ m.semester_kode }}</span></div></li>{% endfor %}</ul>
+        <p class="small muted">Pertimbangkan apakah perlu diulang di semester ini.</p>
+      {% else %}
+        <p class="kosong">Tidak ada nilai D atau E.</p>
+      {% endif %}
+    </section>
+    <section class="kartu">
+      <h2>Riwayat IPS</h2>
+      {% if tren %}
+        <ul class="daftar small">{% for t in tren reversed %}<li>{{ t.tahun_ajaran }} {{ t.jenis|title }} · IPS <b>{{ t.ips }}</b>
+          {% if t.perubahan is not None %}<span class="tren {% if t.perubahan <= -0.10 %}tren--turun{% elif t.perubahan >= 0.10 %}tren--naik{% else %}tren--tetap{% endif %}">({% if t.perubahan > 0 %}+{% endif %}{{ t.perubahan|floatformat:2 }})</span>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="kosong">Belum ada nilai.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

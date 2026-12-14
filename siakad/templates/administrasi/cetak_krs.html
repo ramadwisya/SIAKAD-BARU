@@ -1,0 +1,27 @@
+{% extends "administrasi/_cetak_dasar.html" %}
+{% block judul %}KRS {{ krs.mahasiswa.npm }} {{ krs.semester }}{% endblock %}
+{% block kembali %}{% if user.peran == 'dosen' %}{% url 'administrasi:perwalian' %}{% else %}{% url 'administrasi:krs' %}{% endif %}{% endblock %}
+{% block isi %}
+<h2>Kartu Rencana Studi</h2>
+<table class="identitas">
+  <tr><td>Nama</td><td>: <b>{{ krs.mahasiswa.nama }}</b></td></tr>
+  <tr><td>NPM</td><td>: {{ krs.mahasiswa.npm }}</td></tr>
+  <tr><td>Program studi</td><td>: {{ krs.mahasiswa.prodi }}</td></tr>
+  <tr><td>Semester</td><td>: {{ krs.semester }}</td></tr>
+  <tr><td>Dosen wali</td><td>: {{ krs.mahasiswa.dosen_wali.nama_lengkap }}</td></tr>
+  <tr><td>Status</td><td>: {% if krs.status == 'DISETUJUI' %}<span class="status status--ok">Disetujui {{ krs.diputuskan_at|date:"d M Y" }}</span>{% else %}<span class="status status--no">{{ krs.get_status_display }}, belum sah</span>{% endif %}</td></tr>
+</table>
+<table class="data">
+  <thead><tr><th class="c">No</th><th>Kode</th><th>Mata kuliah</th><th>Kelas</th><th>Jadwal</th><th>Dosen</th><th class="n">SKS</th></tr></thead>
+  <tbody>
+    {% for d in detail %}
+      <tr><td class="c">{{ forloop.counter }}</td><td>{{ d.mk_kode }}</td><td>{{ d.mk_nama }}</td><td>{{ d.kode_kelas }}</td><td>{{ d.jadwal }}{% if d.ruang %}<br>{{ d.ruang }}{% endif %}</td><td>{{ d.dosen|default:"–" }}</td><td class="n">{{ d.sks }}</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="6">Jumlah SKS</th><th class="n">{{ krs.total_sks }}</th></tr></tfoot>
+</table>
+<div class="ttd">
+  <div>Mengetahui,<br>Dosen Wali<div class="garis">{{ krs.mahasiswa.dosen_wali.nama_lengkap }}</div></div>
+  <div>Surabaya, {% now "d F Y" %}<br>Mahasiswa<div class="garis">{{ krs.mahasiswa.nama }}</div></div>
+</div>
+{% endblock %}

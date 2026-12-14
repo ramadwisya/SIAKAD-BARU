@@ -1,0 +1,1 @@
+node_modules/  initgit add .git commit -m "upload pertama"git branch -M maingit remote add origin https://github.comgit push -u origin main

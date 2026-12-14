@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block judul %}Masuk{% endblock %}
+{% block konten %}
+<div class="loginwrap">
+  {% include "partials/login_sisi.html" with sisi_judul="SIAKAD Sains Data" sisi_teks="Satu pintu untuk Akademik (materi, tugas, presensi) dan Administrasi (KRS, nilai, UKT)." %}
+  <div class="kartu form-kartu">
+    <h1>Masuk</h1>
+    <p class="muted">Gunakan NPM/NIP atau email kampus. Password awal dibagikan oleh Admin Akademik.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% for e in form.non_field_errors %}<div class="galat-form" role="alert">{{ e }}</div>{% endfor %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      <button class="tombol tombol--utama tombol--penuh" type="submit">Masuk</button>
+    </form>
+    <div class="form-tautan">
+      <a href="{% url 'akun:lupa_password' %}">Lupa Password?</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

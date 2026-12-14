@@ -1,0 +1,28 @@
+{% extends "administrasi/_cetak_dasar.html" %}
+{% block judul %}Transkrip {{ mhs.npm }}{% endblock %}
+{% block kembali %}{% url 'administrasi:hasil_studi' %}{% endblock %}
+{% block isi %}
+<h2>Transkrip Nilai Sementara</h2>
+<table class="identitas">
+  <tr><td>Nama</td><td>: <b>{{ mhs.nama }}</b></td></tr>
+  <tr><td>NPM</td><td>: {{ mhs.npm }}</td></tr>
+  <tr><td>Program studi</td><td>: {{ mhs.prodi }}</td></tr>
+  <tr><td>Angkatan</td><td>: {{ mhs.angkatan }}</td></tr>
+</table>
+<table class="data">
+  <thead><tr><th class="c">No</th><th>Kode</th><th>Mata kuliah</th><th class="n">SKS</th><th class="c">Nilai</th><th class="n">Bobot</th><th class="n">Mutu</th><th>Semester</th></tr></thead>
+  <tbody>
+    {% for b in transkrip.baris %}
+      <tr><td class="c">{{ forloop.counter }}</td><td>{{ b.mk_kode }}</td><td>{{ b.mk_nama }}</td><td class="n">{{ b.sks }}</td><td class="c">{{ b.huruf }}</td><td class="n">{{ b.bobot }}</td><td class="n">{{ b.mutu }}</td><td>{{ b.semester_kode }}</td></tr>
+    {% empty %}
+      <tr><td colspan="8" class="c">Belum ada nilai yang dikunci.</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><th colspan="3">Jumlah</th><th class="n">{{ transkrip.sks }}</th><th></th><th></th><th class="n">{{ transkrip.mutu }}</th><th></th></tr>
+    <tr><th colspan="6">Indeks Prestasi Kumulatif (IPK)</th><th class="n">{{ transkrip.ipk|default:"–" }}</th><th></th></tr>
+  </tfoot>
+</table>
+<p style="font-size:9.5pt;margin-top:8px">Mata kuliah yang diulang hanya dihitung sekali dengan nilai terbaik (view <code>v_transkrip</code>, ROW_NUMBER). SKS lulus: {{ transkrip.sks_lulus }}.</p>
+{% include "partials/skala_nilai.html" with skala=skala ringkas=True %}
+{% endblock %}

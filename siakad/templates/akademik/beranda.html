@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load siakad_tags %}
+{% block judul %}Akademik{% endblock %}
+{% block konten %}
+<section class="hero hero--laut">
+  {% include "partials/motif/sebar.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">Akademik</span>
+    <h1>{% if user.peran == 'dosen' %}Kelas saya{% else %}Belajar semester ini{% endif %}</h1>
+    <p>{% if semester %}{{ semester }}{% else %}Belum ada semester aktif{% endif %}</p>
+    <div class="hero__angka">
+      <div><small>Mata kuliah</small><b>{{ daftar_kelas|length }}</b></div>
+      {% if tracker %}<div><small>Tugas menunggu</small><b>{{ tracker.jumlah }}</b></div>{% endif %}
+      <div><small>Filter</small><b>{{ filter_jenis|default:"Semua" }}</b></div>
+    </div>
+    {% if user.peran == 'dosen' %}
+      <p style="margin:14px 0 0"><a class="tombol tombol--utama" href="{% url 'akademik:kelas_buat' %}">+ Buka kelas baru</a></p>
+    {% endif %}
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+{% if tracker %}
+  <div class="mb">{% include "partials/deadline_tracker.html" with tracker=tracker legenda=True %}</div>
+{% elif user.peran == 'dosen' and semester %}
+  <section class="kartu mb">
+    <div class="kartu__judul"><h2>Tugas perlu dinilai</h2><span class="small muted">{{ perlu_dinilai|length }} tugas</span></div>
+    {% if perlu_dinilai %}
+      <ul class="daftar">
+        {% for t in perlu_dinilai %}
+          <li><a href="{% url 'akademik:tugas_detail' t.pk %}">{{ t.judul }}</a>
+            <div class="daftar__meta"><span>{{ t.kelas.mata_kuliah.nama }} ({{ t.kelas.kode_kelas }})</span>
+              <span class="lencana lencana--warning">{{ t.n }} jawaban belum dinilai</span>
+              <span>Tenggat {{ t.tenggat|date:"d M, H.i" }}</span></div></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="kosong">Semua jawaban yang masuk sudah dinilai.</p>
+    {% endif %}
+  </section>
+{% endif %}
+
+<nav class="chips" aria-label="Filter jenis mata kuliah">
+  <a class="chip {% if not filter_jenis %}aktif{% endif %}" href="?">Semua</a>
+  <a class="chip {% if filter_jenis == 'MKR' %}aktif{% endif %}" href="?jenis=MKR">MKR</a>
+  <a class="chip {% if filter_jenis == 'MKU' %}aktif{% endif %}" href="?jenis=MKU">MKU</a>
+</nav>
+
+{% if daftar_kelas %}
+  <div class="grid grid-3">
+    {% for k in daftar_kelas %}
+      <a class="kartu mkkartu" href="{% url 'akademik:kelas' k.pk %}">
+        <div class="mkkartu__kepala" style="background:{{ k.mata_kuliah.kode|warna_mk }}">
+          <span>{{ k.mata_kuliah.kode }} · {{ k.mata_kuliah.jenis }} · {{ k.mata_kuliah.sks }} SKS</span>
+          <h3>{{ k.mata_kuliah.nama }}</h3>
+        </div>
+        <div class="mkkartu__badan">
+          <div class="daftar__meta">
+            <span>Kelas {{ k.kode_kelas }}</span>
+            <span>{{ k.get_hari_display }}, {{ k.jam_mulai|time:"H.i" }}–{{ k.jam_selesai|time:"H.i" }}</span>
+          </div>
+          <p class="small muted" style="margin:6px 0 8px">Ruang {{ k.ruang|default:"–" }} · {% for d in k.dosen.all %}{{ d.nama_lengkap }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+          {% if user.peran == 'dosen' %}
+            <span class="lencana lencana--aksen">{{ k.jumlah_peserta }} mahasiswa</span>
+          {% else %}
+            {% if k.rekap %}<span class="lencana {% if k.rekap.layak_ujian %}lencana--good{% else %}lencana--critical{% endif %}">Kehadiran {{ k.rekap.persen_hadir|floatformat:"-1" }}%</span>{% endif %}
+            {% if k.tugas_menunggu %}<span class="lencana lencana--warning">{{ k.tugas_menunggu }} tugas menunggu</span>{% endif %}
+          {% endif %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="kartu"><p class="kosong">
+    {% if user.peran == 'mahasiswa' %}Belum ada mata kuliah. Mata kuliah muncul setelah KRS disetujui dosen wali.{% else %}Anda belum mengampu kelas pada semester {{ semester|default:"aktif" }}. Pilih <a href="{% url 'akademik:kelas_buat' %}">Buka kelas baru</a> untuk membuat kelas yang Anda ajar; menu materi, presensi, dan tugas ada di dalam halaman kelas.{% endif %}
+  </p></div>
+{% endif %}
+
+{% if kelas_depan %}
+  <section class="kartu" style="margin-top:16px">
+    <div class="kartu__judul"><h2>Kelas semester berikutnya</h2><span class="small muted">{{ kelas_depan|length }} kelas · tampil di pilihan KRS mahasiswa</span></div>
+    <ul class="daftar">
+      {% for k in kelas_depan %}
+        <li><a href="{% url 'akademik:kelas' k.pk %}">{{ k.mata_kuliah.nama }} ({{ k.kode_kelas }})</a>
+          <div class="daftar__meta"><span>{{ k.semester }}</span>
+            <span>{{ k.get_hari_display }}, {{ k.jam_mulai|time:"H.i" }}–{{ k.jam_selesai|time:"H.i" }} · Ruang {{ k.ruang|default:"–" }}</span>
+            <span>Kuota {{ k.kuota }}</span></div></li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+{% endblock %}

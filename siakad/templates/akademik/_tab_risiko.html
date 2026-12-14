@@ -1,0 +1,42 @@
+<div class="kartu__judul">
+  <h2>Mahasiswa berisiko</h2>
+  <span class="small muted">{{ berisiko|length }} dari {{ jumlah_peserta }} peserta</span>
+</div>
+<p class="small muted" style="margin-top:0">
+  Ditandai jika kehadiran di bawah 85%, ada tugas lewat tenggat yang belum dikumpulkan, nilai ETS di bawah 55,
+  atau rata-rata kuis di bawah 55. Poin: kehadiran di bawah 80% = 2, kehadiran 80–84% = 1, ETS rendah = 2,
+  kuis rendah = 1, tugas terlewat = 1.
+</p>
+{% if berisiko %}
+  <div class="tabel-wrap">
+    <table class="tabel">
+      <thead><tr><th class="angka">Poin</th><th>Mahasiswa</th><th>Alasan</th><th></th></tr></thead>
+      <tbody>
+        {% for b in berisiko %}
+          <tr>
+            <td class="angka"><span class="skor-risiko {% if b.poin == 1 %}skor-risiko--1{% endif %}">{{ b.poin }}</span></td>
+            <td>{{ b.nama }}<div class="small muted">{{ b.npm }}</div></td>
+            <td>
+              <div class="alasan">
+                {% if b.tingkat_hadir == 'KRITIS' %}<span class="lencana lencana--critical">Kehadiran {{ b.persen_hadir|floatformat:"-1" }}%</span>
+                {% elif b.tingkat_hadir == 'WASPADA' %}<span class="lencana lencana--warning">Kehadiran {{ b.persen_hadir|floatformat:"-1" }}%</span>{% endif %}
+                {% if b.nilai_ets is not None and b.nilai_ets < b.batas_nilai %}<span class="lencana lencana--critical">ETS {{ b.nilai_ets|floatformat:0 }}</span>{% endif %}
+                {% if b.nilai_kuis is not None and b.nilai_kuis < b.batas_nilai %}<span class="lencana lencana--warning">Kuis {{ b.nilai_kuis|floatformat:0 }}</span>{% endif %}
+                {% if b.tugas_terlewat %}<span class="lencana lencana--warning">{{ b.tugas_terlewat }} tugas terlewat</span>{% endif %}
+              </div>
+            </td>
+            <td>
+              <form method="post" action="{% url 'akademik:ingatkan' kelas.pk b.mahasiswa_id %}">
+                {% csrf_token %}
+                <button class="tombol tombol--kecil" type="submit">Kirim pengingat</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="kosong">Tidak ada mahasiswa berisiko di kelas ini.</p>
+{% endif %}
+<p class="catatan-sql">Dihitung view <code>v_mahasiswa_berisiko</code> (gabungan <code>v_peringatan_hadir</code>, <code>nilai_komponen</code>, dan <code>pengumpulan_tugas</code>).</p>

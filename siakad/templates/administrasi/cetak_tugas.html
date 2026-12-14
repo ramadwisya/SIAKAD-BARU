@@ -1,0 +1,29 @@
+{% extends "administrasi/_cetak_dasar.html" %}
+{% block judul %}Nilai tugas {{ mhs.npm }} {{ label }}{% endblock %}
+{% block kembali %}{% url 'administrasi:hasil_studi' %}{% endblock %}
+{% block isi %}
+<h2>Rekap Nilai Tugas</h2>
+<table class="identitas">
+  <tr><td>Nama</td><td>: <b>{{ mhs.nama }}</b></td></tr>
+  <tr><td>NPM</td><td>: {{ mhs.npm }}</td></tr>
+  <tr><td>Semester</td><td>: {{ label }} · {{ sem.tahun_ajaran }}</td></tr>
+</table>
+{% for r in rekap %}
+  <h3 style="font-size:11pt;margin:14px 0 4px">{{ r.mk_kode }} · {{ r.mk_nama }} (kelas {{ r.kode_kelas }}){% if r.rata is not None %} — rata-rata {{ r.rata }}{% endif %}</h3>
+  {% if r.tugas %}
+    <table class="data" style="margin-top:4px">
+      <thead><tr><th class="c">No</th><th>Tugas</th><th>Tenggat</th><th>Status</th><th class="n">Nilai</th><th>Catatan dosen</th></tr></thead>
+      <tbody>
+        {% for x in r.tugas %}
+          <tr><td class="c">{{ forloop.counter }}</td><td>{{ x.t.judul }}</td><td>{{ x.t.tenggat|date:"d M Y, H.i" }}</td><td>{{ x.status }}</td><td class="n">{{ x.nilai|default_if_none:"–" }}</td><td>{{ x.catatan|default:"–" }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p style="font-size:10pt;margin:2px 0">Belum ada tugas.</p>
+  {% endif %}
+{% empty %}
+  <p>Tidak ada mata kuliah dengan KRS disetujui di semester ini.</p>
+{% endfor %}
+<p style="font-size:9.5pt;margin-top:10px">Rata-rata dihitung dari tugas yang tenggatnya sudah lewat; tugas yang tidak dikumpulkan dihitung 0 (sama seperti <code>sp_rekap_nilai_tugas</code>). Nilai komponen Tugas resmi (20%) mengikuti rekap dosen.</p>
+{% endblock %}

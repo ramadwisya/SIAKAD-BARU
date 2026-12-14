@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block judul %}Tidak ditemukan{% endblock %}
+{% block konten %}
+<div class="kartu form-kartu">
+  <h1>Halaman tidak ditemukan</h1>
+  <p class="muted">Alamat yang kamu buka tidak ada atau sudah dipindahkan.</p>
+  <a class="tombol" href="{% url 'pengumuman:master_room' %}">Ke Master Room</a>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "administrasi/_cetak_dasar.html" %}
+{% block judul %}Riwayat IPK {{ mhs.npm }}{% endblock %}
+{% block kembali %}{% url 'administrasi:dashboard' %}{% endblock %}
+{% block isi %}
+<h2>Riwayat IPS per Semester</h2>
+<table class="identitas">
+  <tr><td>Nama</td><td>: <b>{{ mhs.nama }}</b></td></tr>
+  <tr><td>NPM</td><td>: {{ mhs.npm }}</td></tr>
+  <tr><td>Program studi</td><td>: {{ mhs.prodi }}</td></tr>
+  <tr><td>IPK (nilai terbaik)</td><td>: <b>{{ ringkasan.ipk|default:"–" }}</b> · SKS lulus {{ ringkasan.sks_lulus|default:0 }}</td></tr>
+</table>
+{% if svg %}
+<svg viewBox="0 0 {{ svg.lebar }} {{ svg.tinggi }}" width="100%" role="img" aria-label="Grafik garis IPS per semester dengan batas zona aman {{ batas_aman }}" style="margin-top:10px;font-family:Inter,Arial,sans-serif">
+  <rect x="{{ svg.kiri }}" y="{{ svg.atas }}" width="{{ svg.lebar_plot }}" height="{{ svg.tinggi_plot }}" fill="#ebebeb"/>
+  {% for y in svg.minor %}<line x1="{{ svg.kiri }}" x2="{{ svg.kanan }}" y1="{{ y }}" y2="{{ y }}" stroke="#fff" stroke-width="0.6"/>{% endfor %}
+  {% for t in svg.ticks %}
+    <line x1="{{ svg.kiri }}" x2="{{ svg.kanan }}" y1="{{ t.y }}" y2="{{ t.y }}" stroke="#fff" stroke-width="1.2"/>
+    <text x="{{ svg.kiri|add:'-8' }}" y="{{ t.y }}" dy="4" text-anchor="end" font-size="11" fill="#555">{{ t.v }}</text>
+  {% endfor %}
+  {% for l in svg.label_x %}
+    <line x1="{{ l.x }}" x2="{{ l.x }}" y1="{{ svg.atas }}" y2="{{ svg.bawah_y }}" stroke="#fff" stroke-width="1.2"/>
+    <text x="{{ l.x }}" y="{{ svg.label_y }}" text-anchor="middle" font-size="10.5" fill="#444">{{ l.teks }}</text>
+  {% endfor %}
+  <line x1="{{ svg.kiri }}" x2="{{ svg.kanan }}" y1="{{ svg.ambang_y }}" y2="{{ svg.ambang_y }}" stroke="#c62828" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="{{ svg.kanan }}" y="{{ svg.ambang_y }}" dy="-5" text-anchor="end" font-size="10.5" font-weight="600" fill="#c62828">zona aman {{ batas_aman }}</text>
+  <path d="{{ svg.path }}" fill="none" stroke="{{ svg.warna }}" stroke-width="1.8" stroke-linejoin="round"/>
+  {% for t in svg.titik %}<circle cx="{{ t.x }}" cy="{{ t.y }}" r="3.5" fill="{{ t.warna }}"/>{% endfor %}
+</svg>
+<p style="font-size:9.5pt;margin:4px 0 0">● IPS per semester (satu titik = satu semester) &nbsp; <span style="color:#c62828;font-weight:700">┅ batas zona aman {{ batas_aman }}</span> &nbsp; <span style="color:#c62828">● IPS di bawah {{ batas_aman }}</span></p>
+{% endif %}
+<table class="data">
+  <thead><tr><th>Semester</th><th class="n">SKS</th><th class="n">IPS</th><th class="n">IPK</th><th>Zona IPK</th><th>Tren IPS</th></tr></thead>
+  <tbody>
+    {% for s in riwayat %}
+      <tr><td>{{ s.label }}</td><td class="n">{{ s.sks_diambil }}</td><td class="n">{{ s.ips }}</td><td class="n">{{ s.ipk_berjalan }}</td>
+        <td>{% if s.zona_ipk == 'AMAN' %}<span class="status status--ok">Aman</span>{% else %}<span class="status status--no">Peringatan</span>{% endif %}</td>
+        <td>{{ s.tren.2 }} {{ s.tren.0 }}{% if s.perubahan is not None %} ({% if s.perubahan > 0 %}+{% endif %}{{ s.perubahan }}){% endif %}</td></tr>
+    {% empty %}
+      <tr><td colspan="6" class="c">Belum ada nilai yang dikunci.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p style="font-size:9.5pt;margin-top:8px">Zona aman: IPK ≥ {{ batas_aman }}. Di bawahnya, mahasiswa mendapat peringatan dan disarankan konsultasi dengan dosen wali.</p>
+{% endblock %}

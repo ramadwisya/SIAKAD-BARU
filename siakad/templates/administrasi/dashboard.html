@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block judul %}Administrasi{% endblock %}
+
+{% block konten %}
+{% include "administrasi/_hero.html" %}
+{% include "administrasi/_subnav.html" %}
+
+<div class="grid grid-sidebar" style="margin-bottom:16px">
+  <section class="kartu">
+    <div class="kartu__judul"><h2>Biodata</h2>
+      <span class="lencana {% if mhs.status == 'AKTIF' %}lencana--good{% else %}lencana--warning{% endif %}">{{ mhs.get_status_display }}</span>
+    </div>
+    <div class="tabel-wrap">
+      <table class="tabel">
+        <tbody>
+          <tr><th scope="row">Nama</th><td>{{ mhs.nama }}</td></tr>
+          <tr><th scope="row">NPM</th><td>{{ mhs.npm }}</td></tr>
+          <tr><th scope="row">Program studi</th><td>{{ mhs.prodi }}</td></tr>
+          <tr><th scope="row">Angkatan</th><td>{{ mhs.angkatan }}</td></tr>
+          <tr><th scope="row">Dosen wali</th><td>{{ mhs.dosen_wali.nama_lengkap }}</td></tr>
+          <tr><th scope="row">Email</th><td>{{ mhs.email }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="kartu">
+    <div class="kartu__judul"><h2>UKT semester ini</h2></div>
+    {% include "partials/status_ukt.html" %}
+    {% if registrasi.boleh_cetak_bukti %}
+      <p class="small" style="margin-top:12px"><span class="lencana lencana--good">✓ Bukti registrasi tersedia</span></p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="kartu stat2"><span class="ikon ikon--sian">{% include "partials/ikon/sem.svg" %}</span><div class="stat"><span class="stat__label">Semester</span><span class="stat__nilai">{{ ringkasan.semester_ke|default:"–" }}</span></div></div>
+  <div class="kartu stat2"><span class="ikon ikon--emas">{% include "partials/ikon/sks.svg" %}</span><div class="stat"><span class="stat__label">Total SKS lulus</span><span class="stat__nilai">{{ ringkasan.sks_lulus|default:0 }}</span></div></div>
+  <div class="kartu stat2"><span class="ikon ikon--tosca">{% include "partials/ikon/ipk.svg" %}</span><div class="stat"><span class="stat__label">IPK</span><span class="stat__nilai">{{ ringkasan.ipk|default:"–" }}</span></div></div>
+  <div class="kartu stat2"><span class="ikon ikon--hijau">{% include "partials/ikon/ips.svg" %}</span><div class="stat">
+    <span class="stat__label">IPS terakhir</span>
+    <span class="stat__nilai">{{ ips_akhir|default:"–" }}</span>
+    {% if ips_delta is not None %}
+      {% if ips_delta > 0 %}<span class="stat__delta stat__delta--naik">▲ {{ ips_delta|floatformat:2 }} vs semester lalu</span>
+      {% elif ips_delta < 0 %}<span class="stat__delta stat__delta--turun">▼ {{ ips_delta|floatformat:2|cut:"-" }} vs semester lalu</span>
+      {% else %}<span class="stat__delta muted">= sama dengan semester lalu</span>{% endif %}
+    {% endif %}
+  </div></div>
+</div>
+
+{% if peringatan_ipk or peringatan_ips %}
+  <section class="kartu peringatan {% if peringatan_ipk %}peringatan--kritis{% endif %} mb" role="status">
+    <span class="peringatan__ikon" aria-hidden="true">!</span>
+    <div>
+      <h2>{% if peringatan_ipk %}IPK di bawah zona aman{% else %}IPS semester terakhir di bawah 3,00{% endif %}</h2>
+      <p class="small" style="margin:4px 0 0">
+        {% if peringatan_ipk %}IPK kamu {{ ipk_akhir }}, di bawah batas aman {{ batas_aman }}. {% endif %}
+        {% if peringatan_ips %}IPS semester terakhir {{ ips_akhir }}. {% endif %}
+        Diskusikan rencana studi dengan dosen wali ({{ mhs.dosen_wali.nama_lengkap }}) sebelum mengisi KRS berikutnya.
+      </p>
+    </div>
+  </section>
+{% endif %}
+
+<div class="grid grid-sidebar grid-sidebar--atas">
+<section class="kartu">
+  <div class="kartu__judul">
+    <h2>IPS per semester</h2>
+    <div class="kartu__aksi">
+      {% if riwayat %}<span class="zona {% if peringatan_ipk %}zona--waspada{% else %}zona--aman{% endif %}">{% if peringatan_ipk %}▼ Perlu perhatian{% else %}✓ Zona aman{% endif %}</span>{% endif %}
+      {% if riwayat %}<a class="tombol tombol--kecil" href="{% url 'administrasi:cetak_ipk' %}" target="_blank" rel="noopener">Cetak</a>{% endif %}
+    </div>
+  </div>
+  {% if insight %}<p class="small">{{ insight }}</p>{% endif %}
+  {% if grafik_ips %}
+    {{ grafik_ips|json_script:"grafik-ips" }}
+    <div class="garis garis--tren garis--polos" data-grafik="grafik-ips" role="img" aria-label="{{ grafik_ips.label }}"></div>
+    <div class="legenda">
+      <span><i class="garis-leg" style="background:#1f2626"></i>IPS per semester (satu titik = satu semester)</span>
+      <span><i class="garis-leg garis-leg--ambang"></i>Batas zona aman {{ batas_aman }}</span>
+      <span><i class="titik-leg" style="background:#c62828"></i>Titik merah: IPS di bawah {{ batas_aman }}</span>
+    </div>
+    <details style="margin-top:16px">
+      <summary class="small">Lihat sebagai tabel</summary>
+      <div class="tabel-wrap">
+        <table class="tabel">
+          <thead><tr><th>Semester</th><th class="angka">SKS diambil</th><th class="angka">IPS</th><th class="angka">IPK</th><th>Zona IPK</th><th>Tren</th></tr></thead>
+          <tbody>
+            {% for s in riwayat %}
+              <tr>
+                <td>{{ s.label }}</td><td class="angka">{{ s.sks_diambil }}</td><td class="angka">{{ s.ips }}</td><td class="angka">{{ s.ipk_berjalan }}</td>
+                <td>{% if s.zona_ipk == 'AMAN' %}<span class="zona zona--aman">Aman</span>{% else %}<span class="zona zona--waspada">Peringatan</span>{% endif %}</td>
+                <td>{{ s.tren.2 }} {{ s.tren.0 }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  {% else %}
+    <p class="kosong">Belum ada nilai yang dikunci. Grafik muncul setelah nilai semester pertama final.</p>
+  {% endif %}
+  <p class="catatan-sql">Data dari <code>v_khs_semester</code> (IPS, IPK berjalan dengan <code>SUM() OVER</code>, perubahan dengan <code>LAG()</code>). IPK berjalan menghitung semua pengambilan; IPK resmi di transkrip memakai nilai terbaik bila ada MK yang diulang.</p>
+</section>
+
+<section class="kartu">
+  <div class="kartu__judul"><h2>Distribusi huruf mutu</h2><span class="small muted">jumlah MK</span></div>
+  {% if tabel_distribusi %}
+    <div class="tabel-wrap">
+      <table class="tabel tabel--ringkas tabel--distribusi">
+        <thead>
+          <tr><th>Huruf</th>{% for sm in distribusi_huruf.semester %}<th class="angka">{{ sm.tahun }}<br><span class="small muted">{{ sm.jenis }}</span></th>{% endfor %}<th class="angka">Total</th></tr>
+        </thead>
+        <tbody>
+          {% for b in distribusi_huruf.baris %}
+            <tr>
+              <td><span class="lencana {% if b.huruf == 'E' %}lencana--critical{% elif b.huruf == 'D' %}lencana--warning{% elif b.huruf|first == 'A' %}lencana--good{% endif %}">{{ b.huruf }}</span></td>
+              {% for j in b.jumlah %}<td class="angka">{% if j %}{{ j }}{% else %}<span class="muted">·</span>{% endif %}</td>{% endfor %}
+              <td class="angka"><b>{% if b.total %}{{ b.total }}{% else %}<span class="muted">·</span>{% endif %}</b></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><th>Jumlah</th>{% for t in distribusi_huruf.total %}<th class="angka">{{ t }}</th>{% endfor %}<th></th></tr></tfoot>
+      </table>
+    </div>
+    <p class="small muted" style="margin-bottom:0">Rentang tiap huruf: lihat <a href="{% url 'administrasi:hasil_studi' %}#parameter-penilaian">parameter penilaian</a>.</p>
+  {% else %}
+    <p class="kosong">Belum ada nilai yang dikunci.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

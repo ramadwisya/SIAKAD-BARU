@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block judul %}Perwalian{% endblock %}
+{% block konten %}
+<section class="hero hero--dalam">
+  {% include "partials/motif/batang.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">Perwalian</span>
+    <h1>Mahasiswa bimbingan</h1>
+    <p>{{ baris|length }} mahasiswa aktif{% if semester %} · KRS {{ semester }}{% endif %}</p>
+    <div class="hero__angka">
+      <div><small>KRS menunggu</small><b>{{ jumlah_menunggu }}</b></div>
+      <div><small>IPS turun ≥ 0,30</small><b>{{ jumlah_turun }}</b></div>
+      <div><small>Punya MK bermasalah</small><b>{{ jumlah_bermasalah }}</b></div>
+    </div>
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+<section class="kartu">
+  <div class="kartu__judul"><h2>Daftar bimbingan</h2><span class="small muted">klik nama untuk melihat grafik tren</span></div>
+  {% if baris %}
+    <div class="tabel-wrap">
+      <table class="tabel">
+        <thead>
+          <tr><th>NPM</th><th>Nama</th><th>Tren IPS</th><th class="angka">IPS terakhir</th><th class="angka">Perubahan</th><th class="angka">IPK</th><th>MK bermasalah</th><th>UKT</th><th>KRS {{ semester.get_jenis_display|default:"" }}</th><th><span class="visually-hidden">Aksi</span></th></tr>
+        </thead>
+        <tbody>
+          {% for b in baris %}
+            <tr>
+              <td>{{ b.mhs.npm }}</td>
+              <td>{% if b.tren %}<button class="tombol-tautan" type="button" data-tren="{{ b.mhs.npm }}" data-nama="{{ b.mhs.nama }}">{{ b.mhs.nama }}</button>{% else %}{{ b.mhs.nama }}{% endif %}</td>
+              <td>{% if b.spark %}<svg class="spark" viewBox="0 0 92 28" aria-hidden="true"><path d="{{ b.spark }}" stroke="{% if b.turun %}#c62828{% else %}#1aa898{% endif %}"/></svg>{% else %}<span class="muted small">belum ada</span>{% endif %}</td>
+              <td class="angka">{{ b.ips|default_if_none:"–" }}</td>
+              <td class="angka">
+                {% if b.perubahan is None %}<span class="tren tren--tetap">–</span>
+                {% elif b.turun %}<span class="tren tren--turun">▼ {{ b.perubahan|floatformat:2|cut:"-" }}</span>
+                {% elif b.perubahan >= 0.30 %}<span class="tren tren--naik">▲ {{ b.perubahan|floatformat:2 }}</span>
+                {% else %}<span class="tren tren--tetap">{{ b.perubahan|floatformat:2 }}</span>{% endif %}
+              </td>
+              <td class="angka">{{ b.ipk|default_if_none:"–" }}</td>
+              <td>
+                {% if b.bermasalah %}
+                  <span class="lencana lencana--warning" title="{% for m in b.bermasalah %}{{ m.mk_nama }} ({{ m.huruf }}){% if not forloop.last %}, {% endif %}{% endfor %}">{{ b.bermasalah|length }} MK</span>
+                  <div class="small muted">{% for m in b.bermasalah|slice:":2" %}{{ m.mk_nama }} {{ m.huruf }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if b.bermasalah|length > 2 %}, …{% endif %}</div>
+                {% else %}<span class="muted small">–</span>{% endif %}
+              </td>
+              <td>
+                {% if b.ukt.status == 'LUNAS' %}<span class="lencana lencana--good">Lunas</span>
+                {% elif b.ukt %}<span class="lencana lencana--critical">Belum</span>
+                {% else %}<span class="muted small">–</span>{% endif %}
+              </td>
+              <td>
+                {% if b.krs.status == 'DISETUJUI' %}<span class="lencana lencana--good">Disetujui</span>
+                {% elif b.krs.status == 'DIAJUKAN' %}<span class="lencana lencana--warning">Menunggu Anda</span>
+                {% elif b.krs.status == 'REVISI' %}<span class="lencana lencana--critical">Revisi</span>
+                {% elif b.krs %}<span class="lencana">{{ b.krs.get_status_display }}</span>
+                {% else %}<span class="lencana">Belum diisi</span>{% endif %}
+                {% if b.krs.total_sks %}<div class="small muted">{{ b.krs.total_sks }} SKS</div>{% endif %}
+              </td>
+              <td>
+                {% if b.krs.status == 'DIAJUKAN' %}<a class="tombol tombol--kecil tombol--utama" href="{% url 'administrasi:perwalian_krs' b.krs.pk %}">Periksa</a>
+                {% elif b.krs and b.krs.status != 'DRAFT' %}<a class="tombol tombol--kecil" href="{% url 'administrasi:perwalian_krs' b.krs.pk %}">Lihat</a>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">KRS yang menunggu persetujuan ada di atas, lalu urut dari penurunan IPS terbesar. Merah: IPS turun 0,30 atau lebih, waktu yang tepat untuk mengajak bimbingan. MK bermasalah: nilai terbaik masih D atau E.</p>
+    <p class="catatan-sql">Perubahan IPS: <code>v_tren_ips</code> (<code>LAG(ips) OVER (PARTITION BY mahasiswa_id ORDER BY semester_kode)</code>). MK bermasalah: <code>v_mk_bermasalah</code>. Keputusan KRS: <code>sp_putuskan_krs</code>, tercatat di <code>audit_log</code> oleh <code>trg_krs_au</code>.</p>
+  {% else %}
+    <p class="kosong">Belum ada mahasiswa bimbingan aktif.</p>
+  {% endif %}
+</section>
+
+{{ grafik|json_script:"data-tren" }}
+<dialog class="dialog dialog--lebar" id="dialog-tren" aria-labelledby="dialog-tren-judul">
+  <div class="dialog__kepala">
+    <h2 id="dialog-tren-judul">Tren nilai</h2>
+    <button class="tombol tombol--kecil tombol--teks" type="button" data-tutup-tren>Tutup</button>
+  </div>
+  <div class="garis garis--kecil" id="grafik-tren-wadah" data-grafik="grafik-tren-aktif" role="img" aria-label="Grafik garis IPS dan IPK per semester"></div>
+  <script type="application/json" id="grafik-tren-aktif">{}</script>
+  <div class="legenda">
+    <span><i class="garis-leg" style="background:#1aa898"></i>IPS (per semester)</span>
+    <span><i class="garis-leg" style="background:#b8870a"></i>IPK berjalan</span>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block skrip %}
+<script>
+  (function () {
+    var data = JSON.parse(document.getElementById("data-tren").textContent);
+    var dialog = document.getElementById("dialog-tren");
+    var wadah = document.getElementById("grafik-tren-wadah");
+    document.querySelectorAll("[data-tren]").forEach(function (tombol) {
+      tombol.addEventListener("click", function () {
+        var cfg = data[tombol.dataset.tren];
+        if (!cfg) return;
+        document.getElementById("grafik-tren-aktif").textContent = JSON.stringify(cfg);
+        document.getElementById("dialog-tren-judul").textContent = "Tren nilai · " + tombol.dataset.nama;
+        wadah.setAttribute("aria-label", cfg.label);
+        dialog.showModal();
+        if (window.pasangGrafik) window.pasangGrafik(dialog);  // gambar setelah dialog tampil (lebar sudah ada)
+      });
+    });
+    dialog.querySelector("[data-tutup-tren]").addEventListener("click", function () { dialog.close(); });
+    dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });
+  })();
+</script>
+{% endblock %}

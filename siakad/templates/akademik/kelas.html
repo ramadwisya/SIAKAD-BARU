@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block judul %}{{ kelas.mata_kuliah.nama }}{% endblock %}
+{% block konten %}
+<p class="small" style="margin:0 0 10px"><a href="{% url 'akademik:beranda' %}">← {% if pengampu %}Kelas saya{% else %}Mata kuliah saya{% endif %}</a></p>
+
+<section class="hero hero--laut">
+  {% include "partials/motif/sebar.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">{{ kelas.mata_kuliah.kode }} · {{ kelas.mata_kuliah.jenis }} · {{ kelas.mata_kuliah.sks }} SKS · Kelas {{ kelas.kode_kelas }}</span>
+    <h1>{{ kelas.mata_kuliah.nama }}</h1>
+    <p>{{ kelas.get_hari_display }}, {{ kelas.jam_mulai|time:"H.i" }}–{{ kelas.jam_selesai|time:"H.i" }} · Ruang {{ kelas.ruang|default:"–" }} · {{ kelas.semester }}</p>
+    <p class="small">{% for d in kelas.dosen.all %}{{ d.nama_lengkap }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+    {% if koordinator %}<p style="margin:10px 0 0"><a class="tombol tombol--kecil tombol--utama" href="{% url 'akademik:kelas_ubah' kelas.pk %}">Ubah jadwal / kuota kelas</a></p>{% endif %}
+    <div class="hero__angka">
+      <div><small>Peserta</small><b>{{ jumlah_peserta }}</b></div>
+      <div><small>Pertemuan selesai</small><b>{{ selesai }}/{{ jumlah_pertemuan }}</b></div>
+      {% if rekap_saya %}<div><small>Kehadiran saya</small><b>{{ rekap_saya.persen_hadir|floatformat:"-1" }}%</b></div>{% endif %}
+    </div>
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+<nav class="subnav" aria-label="Bagian kelas">
+  {% for slug, label in tabs %}
+    <a href="{% url 'akademik:kelas_tab' kelas.pk slug %}" class="{% if slug == tab %}aktif{% endif %}"{% if slug == tab %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<div class="kartu">
+  {% if segera %}
+    {% include "akademik/_tab_segera.html" %}
+  {% elif tab == "materi" %}
+    {% include "akademik/_tab_materi.html" %}
+  {% elif tab == "presensi" and pengampu %}
+    {% include "akademik/_tab_presensi_dosen.html" %}
+  {% elif tab == "presensi" %}
+    {% include "akademik/_tab_presensi_mahasiswa.html" %}
+  {% elif tab == "tugas" and pengampu %}
+    {% include "akademik/_tab_tugas_dosen.html" %}
+  {% elif tab == "tugas" %}
+    {% include "akademik/_tab_tugas_mahasiswa.html" %}
+  {% elif tab == "peserta" %}
+    {% include "akademik/_tab_peserta.html" %}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block skrip %}
+<script>
+  // Tab Presensi (dosen): tombol "Tandai semua ..." mengisi semua radio dengan status yang sama.
+  document.querySelectorAll("[data-semua]").forEach(function (tombol) {
+    tombol.addEventListener("click", function () {
+      var nilai = tombol.getAttribute("data-semua");
+      document.querySelectorAll('#form-presensi input[type=radio][value="' + nilai + '"]').forEach(function (r) { r.checked = true; });
+    });
+  });
+  // Tab Materi (dosen): tampilkan field File atau Tautan sesuai jenis materi.
+  var tipe = document.getElementById("id_materi-tipe");
+  if (tipe) {
+    var fFile = document.getElementById("id_materi-file").closest(".field");
+    var fUrl = document.getElementById("id_materi-url").closest(".field");
+    var atur = function () { fFile.hidden = tipe.value !== "FILE"; fUrl.hidden = tipe.value !== "LINK"; };
+    tipe.addEventListener("change", atur);
+    atur();
+  }
+</script>
+{% endblock %}

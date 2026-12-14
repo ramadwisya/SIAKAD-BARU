@@ -1,0 +1,13 @@
+{% load humanize %}{% if registrasi %}
+  {% if registrasi.status_ukt == 'LUNAS' %}
+    <span class="lencana lencana--good">✓ Lunas</span>
+  {% else %}
+    <span class="lencana lencana--critical">! Belum lunas</span>
+  {% endif %}
+  <div class="small muted" style="margin-top:6px">
+    Rp{{ registrasi.nominal|intcomma }} · VA {{ registrasi.no_va }}
+    {% if registrasi.status_ukt != 'LUNAS' %}· jatuh tempo {{ registrasi.jatuh_tempo|date:"d M Y" }}{% endif %}
+  </div>
+{% else %}
+  <span class="lencana">Belum ada tagihan</span>
+{% endif %}

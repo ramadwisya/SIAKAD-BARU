@@ -1,0 +1,23 @@
+{% comment %}Parameter penilaian (tabel skala_nilai). Parameter: skala (queryset SkalaNilai), ringkas (opsional, untuk cetak).{% endcomment %}
+{% if ringkas %}
+  <p style="font-size:9pt;margin-top:8px"><b>Parameter penilaian:</b>
+    {% for s in skala %}{{ s.huruf }} = {{ s.batas_bawah|floatformat:"-2" }}–{{ s.batas_atas|floatformat:"-2" }} ({{ s.bobot }}){% if not forloop.last %}; {% endif %}{% endfor %}.
+    Huruf E tidak lulus.</p>
+{% else %}
+  <div class="tabel-wrap">
+    <table class="tabel tabel--ringkas">
+      <thead><tr><th>Huruf</th><th class="angka">Rentang nilai</th><th class="angka">Bobot</th><th>Keterangan</th></tr></thead>
+      <tbody>
+        {% for s in skala %}
+          <tr>
+            <td><span class="lencana {% if s.huruf == 'E' %}lencana--critical{% elif s.huruf == 'D' %}lencana--warning{% elif s.huruf|first == 'A' %}lencana--good{% endif %}">{{ s.huruf }}</span></td>
+            <td class="angka">{{ s.batas_bawah|floatformat:"-2" }} – {{ s.batas_atas|floatformat:"-2" }}</td>
+            <td class="angka">{{ s.bobot }}</td>
+            <td class="small">{% if not s.lulus %}Tidak lulus, wajib mengulang{% elif s.huruf == 'D' %}Lulus, disarankan diperbaiki{% else %}Lulus{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted" style="margin-bottom:0">Nilai akhir = Tugas 30% + ETS 35% + EAS 35%, lalu dikonversi ke huruf oleh trigger <code>trg_nilai_bi/bu</code> berdasarkan tabel <code>skala_nilai</code>.</p>
+{% endif %}

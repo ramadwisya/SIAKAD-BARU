@@ -1,0 +1,64 @@
+{% load static %}<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block judul %}Cetak{% endblock %} · SIAKAD Sains Data</title>
+  <link rel="icon" href="{% static 'img/logo-sains-data.svg' %}" type="image/svg+xml">
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e9eeee; color: #111; font: 11pt/1.45 Inter, "Segoe UI", Arial, sans-serif; }
+    .lembar { width: 210mm; min-height: 297mm; margin: 16px auto; padding: 18mm 16mm; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+    .alat { max-width: 210mm; margin: 16px auto 0; display: flex; gap: 8px; justify-content: flex-end; }
+    .alat button, .alat a { font: 600 11pt Inter, Arial, sans-serif; padding: 10px 16px; border-radius: 10px; border: 0; cursor: pointer; text-decoration: none; }
+    .alat .utama { background: #1aa898; color: #fff; }
+    .alat .biasa { background: #fff; color: #0d8375; }
+    .kop { display: flex; gap: 14px; align-items: center; border-bottom: 3px double #0d8375; padding-bottom: 10px; margin-bottom: 14px; }
+    .kop__logo { width: 58px; height: 58px; object-fit: contain; }
+    .kop h1 { margin: 0; font-size: 14pt; letter-spacing: .02em; }
+    .kop p { margin: 0; font-size: 9.5pt; color: #444; }
+    h2 { font-size: 13pt; text-align: center; margin: 4px 0 12px; text-transform: uppercase; letter-spacing: .04em; }
+    table { width: 100%; border-collapse: collapse; }
+    .identitas td { padding: 2px 6px 2px 0; vertical-align: top; }
+    .identitas td:first-child { width: 150px; color: #333; }
+    .data { margin-top: 12px; font-size: 10pt; }
+    .data th, .data td { border: 1px solid #9aa; padding: 5px 6px; text-align: left; vertical-align: top; }
+    .data th { background: #e6f4f2; }
+    .data .n { text-align: right; font-variant-numeric: tabular-nums; }
+    .data .c { text-align: center; }
+    .ttd { display: flex; justify-content: space-between; margin-top: 28px; font-size: 10pt; }
+    .ttd div { width: 45%; }
+    .ttd .garis { margin-top: 60px; border-top: 1px solid #333; padding-top: 4px; }
+    .status { display: inline-block; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 9.5pt; }
+    .status--ok { background: #dff3e6; color: #17663a; }
+    .status--no { background: #fde2e1; color: #a32019; }
+    .kaki { margin-top: 24px; font-size: 8.5pt; color: #666; border-top: 1px solid #ccd; padding-top: 6px; }
+    @media print {
+      body { background: #fff; }
+      .alat { display: none; }
+      .lembar { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+      .data th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="alat">
+    <a class="biasa" href="{% block kembali %}{% url 'administrasi:dashboard' %}{% endblock %}">← Kembali</a>
+    <button class="utama" type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+  </div>
+  <main class="lembar">
+    <header class="kop">
+      <img class="kop__logo" src="{% static 'img/logo-upn.png' %}" alt="Logo UPN Veteran Jawa Timur">
+      <img class="kop__logo" src="{% static 'img/logo-prodi.png' %}" alt="Logo Program Studi Sains Data">
+      <div>
+        <h1>PROGRAM STUDI SAINS DATA</h1>
+        <p>Fakultas Ilmu Komputer · UPN "Veteran" Jawa Timur</p>
+        <p>Sistem Informasi Akademik (SIAKAD Sains Data)</p>
+      </div>
+    </header>
+    {% block isi %}{% endblock %}
+    <p class="kaki">Dicetak {% now "d F Y, H.i" %} WIB dari SIAKAD Sains Data (proyek mata kuliah Basis Data Lanjut). Berisi data sintetis untuk demonstrasi, bukan dokumen resmi universitas.</p>
+  </main>
+</body>
+</html>

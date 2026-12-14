@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block judul %}Presensi{% endblock %}
+{% block konten %}
+{% include "administrasi/_hero.html" %}
+{% include "administrasi/_subnav.html" %}
+{% include "partials/peringatan_hadir.html" with peringatan=peringatan %}
+
+<section class="kartu mb">
+  <div class="kartu__judul">
+    <h2>Rekap presensi {% if semester %}{{ semester }}{% endif %}</h2>
+    {% if baris %}<span class="small muted">{{ baris.0.pertemuan_selesai }} pertemuan sudah berlangsung</span>{% endif %}
+  </div>
+  {% if baris %}
+    <div class="tabel-wrap">
+      <table class="tabel">
+        <thead>
+          <tr><th>Kode</th><th>Mata kuliah</th><th class="angka">SKS</th><th>Kelas</th><th class="angka">Hadir</th><th class="angka">Kehadiran</th><th class="angka">Boleh absen lagi</th><th>Syarat ujian</th></tr>
+        </thead>
+        <tbody>
+          {% for b in baris %}
+            <tr>
+              <td>{{ b.mk_kode }}</td>
+              <td><a href="{% url 'akademik:kelas_tab' b.kelas_id 'presensi' %}">{{ b.mk_nama }}</a></td>
+              <td class="angka">{{ b.sks }}</td>
+              <td>{{ b.kode_kelas }}</td>
+              <td class="angka">{{ b.hadir_total }}/{{ b.pertemuan_selesai }}</td>
+              <td class="angka">{{ b.persen_hadir|floatformat:"-1" }}%</td>
+              <td class="angka">{% if b.boleh_absen < 0 %}<span class="lencana lencana--critical">tidak bisa</span>{% elif b.boleh_absen == 0 %}<span class="lencana lencana--warning">0 kali</span>{% else %}{{ b.boleh_absen }} kali{% endif %}</td>
+              <td>{% if b.tingkat == 'KRITIS' %}<span class="lencana lencana--critical">✗ Di bawah {{ min_hadir }}%</span>{% elif b.tingkat == 'WASPADA' %}<span class="lencana lencana--warning">! Waspada</span>{% else %}<span class="lencana lencana--good">✓ Memenuhi</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">Dihitung dari pertemuan yang sudah berlangsung. Hadir, izin, dan sakit dihitung hadir. "Boleh absen lagi" dihitung terhadap syarat {{ baris.0.syarat_hadir }} kali hadir.</p>
+  {% else %}
+    <p class="kosong">Belum ada mata kuliah semester ini. Rekap muncul setelah KRS disetujui dosen wali.</p>
+  {% endif %}
+</section>
+
+{% if baris %}
+  <section class="kartu">
+    <div class="kartu__judul"><h2>Kehadiran dari pertemuan ke pertemuan</h2><span class="small muted">persentase kumulatif</span></div>
+    <nav class="chips" aria-label="Pilih mata kuliah">
+      {% for b in baris %}
+        <a class="chip {% if b.kelas_id == pilih %}aktif{% endif %}" href="?kelas={{ b.kelas_id }}"{% if b.kelas_id == pilih %} aria-current="true"{% endif %}>{{ b.mk_nama }}</a>
+      {% endfor %}
+    </nav>
+    {% if grafik %}
+      {{ grafik|json_script:"grafik-hadir" }}
+      <div class="garis" data-grafik="grafik-hadir" role="img" aria-label="{{ grafik.label }}"></div>
+      <div class="legenda">
+        <span><i class="garis-leg" style="background:#1aa898"></i>Kehadiran kumulatif</span>
+        <span><i class="putus"></i>Syarat ujian {{ min_hadir }}%</span>
+      </div>
+      <details style="margin-top:8px">
+        <summary class="small">Lihat sebagai tabel</summary>
+        <div class="tabel-wrap">
+          <table class="tabel">
+            <thead><tr><th>Pertemuan</th><th>Tanggal</th><th>Status</th><th class="angka">Kumulatif</th></tr></thead>
+            <tbody>
+              {% for t in tabel_grafik %}
+                <tr><td>{{ t.ke }}</td><td>{{ t.tanggal|date:"D, d M Y" }}</td><td>{{ t.status }}</td><td class="angka">{{ t.persen|floatformat:"-1" }}%</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <p class="catatan-sql">Data dari view <code>v_presensi_kumulatif</code>: <code>SUM(...) OVER (PARTITION BY kelas, mahasiswa ORDER BY pertemuan_ke)</code>.</p>
+    {% else %}
+      <p class="kosong">Belum ada pertemuan yang selesai dicatat untuk mata kuliah ini.</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

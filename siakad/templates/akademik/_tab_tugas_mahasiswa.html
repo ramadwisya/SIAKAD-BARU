@@ -1,0 +1,25 @@
+<div class="kartu__judul">
+  <h2>Tugas</h2>
+  <span class="small muted">{{ tugas_saya|length }} tugas</span>
+</div>
+{% if tugas_saya %}
+  <ul class="daftar">
+    {% for t in tugas_saya %}
+      <li class="dl">
+        <span class="dl__dot {% if t.status == 'BELUM' or t.masih_bisa %}{{ t.urgensi }}{% elif t.status == 'LEWAT' %}critical{% else %}good{% endif %}" aria-hidden="true"></span>
+        <span class="dl__isi">
+          <a class="dl__judul" href="{% url 'akademik:tugas_detail' t.tugas_id %}">{{ t.judul }}</a>
+          <span class="daftar__meta">
+            <span class="lencana {% if t.warna %}lencana--{{ t.warna }}{% endif %}">{{ t.label }}</span>
+            {% if t.nilai is not None %}<span class="lencana lencana--aksen">Nilai {{ t.nilai|floatformat:"-2" }}</span>{% endif %}
+            {% if t.status == 'LEWAT' and t.terima_terlambat %}<span class="lencana">Terlambat masih diterima</span>{% endif %}
+          </span>
+        </span>
+        <span class="dl__sisa">{% if t.status == 'BELUM' %}{{ t.sisa }}{% elif t.dikumpulkan_at %}{{ t.dikumpulkan_at|date:"d M, H.i" }}{% endif %}<br>
+          <span class="small muted" style="font-weight:400">Tenggat {{ t.tenggat|date:"d M Y, H.i" }}</span></span>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="kosong">Dosen belum memberikan tugas di kelas ini.</p>
+{% endif %}

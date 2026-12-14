@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block judul %}{{ tugas.judul }}{% endblock %}
+{% block konten %}
+<p class="small" style="margin:0 0 10px"><a href="{% url 'akademik:kelas_tab' kelas.pk 'tugas' %}">← Tugas {{ kelas.mata_kuliah.nama }}</a></p>
+
+<section class="hero hero--laut">
+  {% include "partials/motif/sebar.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">{{ kelas.mata_kuliah.kode }} · {{ kelas.mata_kuliah.nama }} · Kelas {{ kelas.kode_kelas }}</span>
+    <h1>{{ tugas.judul }}</h1>
+    <p>Tenggat {{ tugas.tenggat|date:"l, d F Y, H.i" }} WIB{% if tugas.terima_terlambat %} · terlambat masih diterima{% endif %}</p>
+    <div class="hero__angka">
+      {% if pengampu %}
+        <div><small>Terkumpul</small><b>{{ n_kumpul }}/{{ baris|length }}</b></div>
+        <div><small>Dinilai</small><b>{{ n_dinilai }}/{{ n_kumpul }}</b></div>
+        <div><small>Terlambat</small><b>{{ n_terlambat }}</b></div>
+      {% elif status %}
+        <div><small>Status</small><b>{{ status.label }}</b></div>
+        {% if status.status == 'BELUM' %}<div><small>Sisa waktu</small><b>{{ status.sisa }}</b></div>{% endif %}
+        {% if status.nilai is not None %}<div><small>Nilai</small><b>{{ status.nilai|floatformat:"-2" }}</b></div>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+<div class="grid grid-sidebar">
+  <div class="grid">
+    <section class="kartu">
+      <h2>Instruksi</h2>
+      {% if tugas.deskripsi %}<p class="tugas-deskripsi">{{ tugas.deskripsi }}</p>{% else %}<p class="muted">Tidak ada instruksi tertulis.</p>{% endif %}
+      {% if tugas.lampiran %}
+        <p style="margin:0"><a class="tombol tombol--kecil" href="{% url 'akademik:tugas_lampiran' tugas.pk %}">Unduh lampiran soal</a>
+          <span class="lencana">{{ tugas.nama_lampiran }}</span></p>
+      {% endif %}
+      <div class="tugas-info">
+        <span>Diterbitkan {{ tugas.dibuat_at|date:"d M Y, H.i" }}</span>
+        {% if tugas.dibuat_oleh %}<span>oleh {{ tugas.dibuat_oleh.nama_lengkap }}</span>{% endif %}
+      </div>
+    </section>
+
+    {% if pengampu %}
+      <section class="kartu">
+        <div class="kartu__judul">
+          <h2>Pengumpulan</h2>
+          <span class="small muted">Kosongkan nilai untuk membatalkan penilaian. Catatan tampil di halaman tugas mahasiswa.</span>
+        </div>
+        <form method="post" action="{% url 'akademik:tugas_nilai' tugas.pk %}">
+          {% csrf_token %}
+          <div class="tabel-wrap">
+            <table class="tabel">
+              <thead><tr><th>Mahasiswa</th><th>Jawaban</th><th class="angka">Nilai (0–100)</th><th>Catatan untuk mahasiswa</th></tr></thead>
+              <tbody>
+                {% for b in baris %}
+                  <tr>
+                    <td>{{ b.nama }}<div class="small muted">{{ b.npm }}</div></td>
+                    <td>
+                      {% if b.p %}
+                        <a href="{% url 'akademik:pengumpulan_unduh' b.p.pk %}">{{ b.p.nama_file }}</a>
+                        <div class="small muted">{{ b.p.dikumpulkan_at|date:"d M, H.i" }}
+                          {% if b.p.terlambat %}<span class="lencana lencana--warning">Terlambat</span>{% endif %}</div>
+                        {% if b.p.catatan %}<div class="small">“{{ b.p.catatan }}”</div>{% endif %}
+                      {% elif tugas.tenggat < sekarang %}
+                        <span class="lencana lencana--critical">Tidak mengumpulkan</span>
+                      {% else %}
+                        <span class="lencana">Belum mengumpulkan</span>
+                      {% endif %}
+                    </td>
+                    <td class="angka">
+                      {% if b.p %}
+                        <label class="visually-hidden" for="nilai-{{ b.p.pk }}">Nilai {{ b.nama }}</label>
+                        <input class="input-nilai" id="nilai-{{ b.p.pk }}" name="nilai_{{ b.p.pk }}" inputmode="decimal"
+                               value="{% if b.p.nilai is not None %}{{ b.p.nilai|floatformat:'-2' }}{% endif %}" autocomplete="off">
+                      {% else %}<span class="muted">–</span>{% endif %}
+                    </td>
+                    <td>
+                      {% if b.p %}
+                        <label class="visually-hidden" for="catatan-{{ b.p.pk }}">Catatan untuk {{ b.nama }}</label>
+                        <textarea class="input-catatan" id="catatan-{{ b.p.pk }}" name="catatan_{{ b.p.pk }}" rows="2" maxlength="1000"
+                                  placeholder="mis. Analisis bagus, lengkapi interpretasi grafik">{{ b.p.catatan_dosen }}</textarea>
+                      {% else %}<span class="muted">–</span>{% endif %}
+                    </td>
+                  </tr>
+                {% empty %}
+                  <tr><td colspan="4" class="kosong">Belum ada peserta di kelas ini.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if n_kumpul %}<button class="tombol tombol--utama" type="submit" style="margin-top:12px">Simpan nilai dan catatan</button>{% endif %}
+        </form>
+        <p class="catatan-sql">Perubahan nilai yang sudah pernah diberikan tercatat di <code>audit_log</code> (trigger <code>trg_pengumpulan_au</code>).</p>
+      </section>
+    {% else %}
+      <section class="kartu">
+        <h2>Jawaban saya</h2>
+        {% if pengumpulan %}
+          <p style="margin:0 0 6px"><a href="{% url 'akademik:pengumpulan_unduh' pengumpulan.pk %}">{{ pengumpulan.nama_file }}</a>
+            {% if pengumpulan.terlambat %}<span class="lencana lencana--warning">Terlambat</span>{% else %}<span class="lencana lencana--good">Tepat waktu</span>{% endif %}</p>
+          <p class="small muted" style="margin:0 0 12px">Dikirim {{ pengumpulan.dikumpulkan_at|date:"l, d M Y, H.i" }} WIB{% if pengumpulan.catatan %} · Catatan: {{ pengumpulan.catatan }}{% endif %}</p>
+          {% if pengumpulan.nilai is not None %}
+            <p style="margin:0">Nilai: <b>{{ pengumpulan.nilai|floatformat:"-2" }}</b> <span class="small muted">· dinilai {{ pengumpulan.dinilai_at|date:"d M Y" }}</span></p>
+          {% endif %}
+          {% if pengumpulan.catatan_dosen %}
+            <div class="catatan-dosen"><b>Catatan dosen:</b> <span style="white-space:pre-line">{{ pengumpulan.catatan_dosen }}</span></div>
+          {% endif %}
+        {% else %}
+          <p class="muted" style="margin-top:0">Belum ada jawaban yang dikirim.</p>
+        {% endif %}
+
+        {% if status.masih_bisa or status.status == 'SELESAI' and tugas.tenggat > sekarang %}
+          {% if not pengumpulan or pengumpulan.nilai is None %}
+            <form method="post" enctype="multipart/form-data" action="{% url 'akademik:tugas_kumpul' tugas.pk %}" class="mb" style="margin-top:12px">
+              {% csrf_token %}
+              <h3>{% if pengumpulan %}Ganti jawaban{% else %}Kirim jawaban{% endif %}</h3>
+              {% for f in form_kumpul %}{% include "partials/field.html" with field=f %}{% endfor %}
+              <button class="tombol tombol--utama" type="submit">{% if pengumpulan %}Ganti jawaban{% else %}Kirim jawaban{% endif %}</button>
+              {% if status.status == 'LEWAT' %}<p class="small muted" style="margin:8px 0 0">Tenggat sudah lewat. Jawaban tetap diterima tetapi ditandai Terlambat.</p>{% endif %}
+            </form>
+          {% endif %}
+        {% elif not pengumpulan %}
+          <p class="kosong">Tenggat sudah lewat dan tugas ini tidak menerima keterlambatan.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+
+  <div class="grid">
+    {% if pengampu %}
+      <section class="kartu">
+        <h2>Notifikasi</h2>
+        <p class="small" style="margin-top:0">{{ n_notifikasi }} mahasiswa menerima notifikasi tugas baru. Yang belum mengumpulkan diingatkan otomatis 7 hari, 3 hari, 24 jam, dan 3 jam sebelum tenggat.</p>
+        {% if not n_kumpul %}
+          <form method="post" action="{% url 'akademik:tugas_hapus' tugas.pk %}"
+                data-konfirmasi-judul="Hapus tugas?"
+                data-konfirmasi="&quot;{{ tugas.judul }}&quot; akan dihapus beserta lampirannya. Tugas yang sudah ada pengumpulannya tidak bisa dihapus."
+                data-konfirmasi-tombol="Hapus tugas">
+            {% csrf_token %}
+            <button class="tombol tombol--kecil tombol--teks" type="submit">Hapus tugas</button>
+          </form>
+        {% endif %}
+      </section>
+      <section class="kartu">
+        <h2>Parameter penilaian</h2>
+        <p class="small" style="margin-top:0">Nilai tugas diisi 0–100. Rata-ratanya menjadi komponen Tugas (30%) lewat tombol Rekap, lalu nilai akhir dikonversi ke huruf dengan skala ini.</p>
+        {% include "partials/skala_nilai.html" with skala=skala %}
+      </section>
+    {% else %}
+      <section class="kartu">
+        <h2>Aturan pengumpulan</h2>
+        <ul class="daftar small">
+          <li>Jawaban bisa diganti sampai tenggat, selama belum dinilai.</li>
+          <li>{% if tugas.terima_terlambat %}Setelah tenggat jawaban masih diterima, tetapi ditandai Terlambat.{% else %}Setelah tenggat jawaban tidak diterima lagi.{% endif %}</li>
+          <li>Pengingat dikirim ke lonceng dan email 7 hari, 3 hari, 24 jam, dan 3 jam sebelum tenggat bila kamu belum mengumpulkan.</li>
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

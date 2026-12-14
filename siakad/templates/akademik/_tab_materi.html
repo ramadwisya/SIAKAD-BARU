@@ -1,0 +1,63 @@
+{% if pengampu %}
+  <details class="kelola mb"{% if buka_form_materi or not topik %} open{% endif %}>
+    <summary>Tambah topik atau materi</summary>
+    <div class="grid grid-2" style="margin-top:12px">
+      <form method="post" action="{% url 'akademik:topik_tambah' kelas.pk %}">
+        {% csrf_token %}
+        <h3>Topik baru</h3>
+        {% include "partials/field.html" with field=form_topik.judul %}
+        <button class="tombol" type="submit">Tambah topik</button>
+      </form>
+      {% if topik %}
+        <form method="post" enctype="multipart/form-data" action="{% url 'akademik:materi_tambah' kelas.pk %}">
+          {% csrf_token %}
+          <h3>Materi baru</h3>
+          {% if form_materi.non_field_errors %}<div class="galat-form">{{ form_materi.non_field_errors|join:" " }}</div>{% endif %}
+          {% for f in form_materi %}{% include "partials/field.html" with field=f %}{% endfor %}
+          <button class="tombol tombol--utama" type="submit">Simpan materi</button>
+        </form>
+      {% else %}
+        <p class="kosong">Buat topik dulu. Setelah itu materi bisa ditambahkan ke topik tersebut.</p>
+      {% endif %}
+    </div>
+  </details>
+{% endif %}
+
+{% for t in topik %}
+  <section class="topik">
+    <h3>{{ t.urutan }}. {{ t.judul }}</h3>
+    {% with daftar=t.materi.all %}
+      {% if daftar %}
+        <ul class="daftar">
+          {% for m in daftar %}
+            <li class="materi">
+              <div>
+                {% if m.tipe == "FILE" %}
+                  <a href="{% url 'akademik:materi_unduh' kelas.pk m.pk %}">{{ m.judul }}</a>
+                  <span class="lencana">{{ m.nama_file }}</span>
+                {% else %}
+                  <a href="{{ m.url }}" target="_blank" rel="noopener noreferrer">{{ m.judul }} ↗</a>
+                  <span class="lencana lencana--aksen">Tautan</span>
+                {% endif %}
+                <div class="daftar__meta"><span>Ditambahkan {{ m.dibuat_at|date:"d M Y, H.i" }}</span></div>
+              </div>
+              {% if pengampu %}
+                <form method="post" action="{% url 'akademik:materi_hapus' kelas.pk m.pk %}"
+                      data-konfirmasi-judul="Hapus materi?"
+                      data-konfirmasi="&quot;{{ m.judul }}&quot; akan dihapus dari kelas ini. File yang sudah diunggah ikut terhapus dan tidak bisa dikembalikan."
+                      data-konfirmasi-tombol="Hapus materi">
+                  {% csrf_token %}
+                  <button class="tombol tombol--kecil tombol--teks" type="submit">Hapus</button>
+                </form>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small muted">Belum ada materi di topik ini.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+{% empty %}
+  {% if not pengampu %}<p class="kosong">Dosen belum mengunggah materi untuk kelas ini.</p>{% endif %}
+{% endfor %}

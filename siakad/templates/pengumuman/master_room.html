@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block judul %}Master Room{% endblock %}
+{% block konten %}
+<section class="hero">
+  {% include "partials/motif/kurva.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">Program Studi Sains Data</span>
+    <h1>Pengumuman Jurusan</h1>
+    <p>Informasi akademik, ujian, dan pembayaran UKT. Bisa dibaca tanpa login.</p>
+    {% if not user.is_authenticated %}
+      <div class="chips">
+        <a class="tombol tombol--utama" href="{% url 'akun:masuk' %}">Masuk</a>
+      </div>
+    {% endif %}
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+<form method="get" class="field" role="search" style="max-width:420px">
+  <label for="q" class="visually-hidden">Cari judul pengumuman</label>
+  <input id="q" name="q" type="search" value="{{ cari }}" placeholder="Cari judul pengumuman, mis. EAS, UKT, KRS">
+  {% if kategori_aktif %}<input type="hidden" name="kategori" value="{{ kategori_aktif }}">{% endif %}
+</form>
+
+<nav class="chips" aria-label="Filter kategori">
+  <a class="chip {% if not kategori_aktif %}aktif{% endif %}" href="?{% if cari %}q={{ cari|urlencode }}{% endif %}">Semua</a>
+  {% for nilai, label in pilihan_kategori %}
+    <a class="chip {% if kategori_aktif == nilai %}aktif{% endif %}" href="?kategori={{ nilai }}{% if cari %}&q={{ cari|urlencode }}{% endif %}">{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<div class="kartu">
+  {% if halaman.object_list %}
+    <ul class="daftar">
+      {% for p in halaman.object_list %}
+        <li>
+          <div class="daftar__meta">
+            {% if p.is_pinned %}<span class="lencana lencana--aksen">Disematkan</span>{% endif %}
+            <span class="lencana lencana--{{ p.kategori }}">{{ p.get_kategori_display }}</span>
+            <time datetime="{{ p.publish_at|date:'c' }}">{{ p.publish_at|date:"d M Y, H.i" }}</time>
+          </div>
+          <h2 style="margin-top:6px"><a href="{% url 'pengumuman:detail' p.pk %}">{{ p.judul }}</a></h2>
+          <p class="muted small" style="margin:0">{{ p.isi|truncatewords:30 }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="kosong">Belum ada pengumuman{% if kategori_aktif or cari %} yang cocok dengan filter{% endif %}.</p>
+  {% endif %}
+</div>
+
+{% if halaman.has_other_pages %}
+  <nav class="form-tautan" aria-label="Halaman">
+    {% if halaman.has_previous %}<a href="?hal={{ halaman.previous_page_number }}{% if kategori_aktif %}&kategori={{ kategori_aktif }}{% endif %}{% if cari %}&q={{ cari|urlencode }}{% endif %}">← Sebelumnya</a>{% else %}<span></span>{% endif %}
+    <span class="muted">Halaman {{ halaman.number }} dari {{ halaman.paginator.num_pages }}</span>
+    {% if halaman.has_next %}<a href="?hal={{ halaman.next_page_number }}{% if kategori_aktif %}&kategori={{ kategori_aktif }}{% endif %}{% if cari %}&q={{ cari|urlencode }}{% endif %}">Berikutnya →</a>{% else %}<span></span>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

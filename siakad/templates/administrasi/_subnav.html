@@ -1,0 +1,12 @@
+<nav class="subnav" aria-label="Menu Administrasi">
+  {% for slug, label in menu %}
+    {% if slug == 'dashboard' %}{% url 'administrasi:dashboard' as tautan %}
+    {% elif slug == 'krs' %}{% url 'administrasi:krs' as tautan %}
+    {% elif slug == 'hasil-studi' %}{% url 'administrasi:hasil_studi' as tautan %}
+    {% elif slug == 'progres' %}{% url 'administrasi:progres' as tautan %}
+    {% elif slug == 'presensi' %}{% url 'administrasi:presensi' as tautan %}
+    {% elif slug == 'keuangan' %}{% url 'administrasi:keuangan' as tautan %}
+    {% else %}{% url 'administrasi:segera' slug as tautan %}{% endif %}
+    <a href="{{ tautan }}" class="{% if menu_aktif == slug %}aktif{% endif %}"{% if menu_aktif == slug %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>

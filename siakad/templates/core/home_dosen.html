@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load siakad_tags %}
+{% block judul %}Home{% endblock %}
+{% block konten %}
+<section class="hero">
+  {% include "partials/motif/jaringan.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">{{ nav_salam }}</span>
+    <h1>{{ user.dosen.nama_lengkap }}</h1>
+    <p>{% if semester %}{{ semester }}{% else %}Belum ada semester aktif{% endif %} · NIP {{ user.username }}</p>
+    <div class="chips">
+      <span class="lencana">{% if is_kaprodi %}Koordinator Program Studi{% else %}Dosen{% endif %}</span>
+      <span class="lencana">Dosen wali {{ jumlah_bimbingan }} mahasiswa</span>
+    </div>
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+<div class="grid grid-3 mb">
+  <div class="kartu stat2">
+    <span class="ikon ikon--sian">{% include "partials/ikon/akad.svg" %}</span>
+    <div class="stat"><span class="stat__label">Kelas diampu semester ini</span><span class="stat__nilai">{{ kelas_diampu|length }}</span></div>
+  </div>
+  <div class="kartu stat2">
+    <span class="ikon ikon--tosca">{% include "partials/ikon/sks.svg" %}</span>
+    <div class="stat"><span class="stat__label">Mahasiswa bimbingan aktif</span><span class="stat__nilai">{{ jumlah_bimbingan }}</span></div>
+  </div>
+  <div class="kartu stat2">
+    <span class="ikon ikon--emas">{% include "partials/ikon/krs.svg" %}</span>
+    <div class="stat"><span class="stat__label">KRS menunggu persetujuan</span><span class="stat__nilai">{{ krs_menunggu|default:0 }}</span>
+      {% if krs_menunggu %}<a class="lencana lencana--warning" href="{% url 'administrasi:perwalian' %}">Perlu ditinjau</a>{% endif %}</div>
+  </div>
+</div>
+
+<div class="grid grid-sidebar">
+  <section class="kartu">
+    <div class="kartu__judul"><h2>Kelas hari ini</h2><a class="small" href="{% url 'akademik:beranda' %}">Semua kelas</a></div>
+    {% if kelas_hari_ini %}
+      <ul class="daftar">
+        {% for k in kelas_hari_ini %}
+          <li>
+            <strong><span class="mkdot" style="background:{{ k.mata_kuliah.kode|warna_mk }}"></span> <a href="{% url 'akademik:kelas_tab' k.pk 'presensi' %}">{{ k.mata_kuliah.nama }}</a></strong>
+            <div class="daftar__meta">
+              <span>{{ k.jam_mulai|time:"H.i" }}–{{ k.jam_selesai|time:"H.i" }}</span>
+              <span>Ruang {{ k.ruang|default:"–" }}</span><span>Kelas {{ k.kode_kelas }}</span>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="kosong">Tidak ada kelas hari ini.</p>
+    {% endif %}
+  </section>
+  <section class="kartu">
+    <div class="kartu__judul"><h2>Pengumuman</h2></div>
+    {% if pengumuman %}
+      <ul class="daftar">
+        {% for p in pengumuman %}
+          <li><a href="{% url 'pengumuman:detail' p.pk %}">{{ p.judul }}</a>
+            <div class="daftar__meta"><span class="lencana lencana--{{ p.kategori }}">{{ p.get_kategori_display }}</span>{{ p.publish_at|date:"d M Y" }}</div></li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="kosong">Belum ada pengumuman.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

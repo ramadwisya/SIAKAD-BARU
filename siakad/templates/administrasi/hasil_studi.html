@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block judul %}Hasil Studi{% endblock %}
+{% block konten %}
+{% include "administrasi/_hero.html" %}
+{% include "administrasi/_subnav.html" %}
+
+<div class="grid grid-3 mb">
+  <div class="kartu stat">
+    <span class="stat__label">IPK (nilai terbaik)</span>
+    <span class="stat__nilai">{{ transkrip.ipk|default:"–" }}</span>
+    <span class="small muted">{{ transkrip.sks }} SKS ditempuh · {{ transkrip.sks_lulus }} SKS lulus · <a href="#parameter-penilaian">parameter penilaian</a></span>
+  </div>
+  {% with akhir=khs|first %}
+  <div class="kartu stat">
+    <span class="stat__label">Semester ini</span>
+    <span class="stat__nilai">{{ akhir.tahun_ajaran }} {{ akhir.jenis|title }}</span>
+    <span class="small muted">{% if akhir.lengkap %}Nilai lengkap{% else %}Nilai belum dikunci (semester berjalan){% endif %}</span>
+  </div>
+  {% endwith %}
+  <div class="kartu stat">
+    <span class="stat__label">Transkrip</span>
+    <a class="tombol tombol--utama" style="margin-top:6px;justify-self:start" href="{% url 'administrasi:transkrip_cetak' %}" target="_blank" rel="noopener">Cetak transkrip</a>
+    <span class="small muted">Siap cetak A4, bisa disimpan PDF.</span>
+  </div>
+</div>
+
+{% if khs %}
+<section class="kartu mb khs-panel">
+  <form method="get" class="khs-pilih" id="form-pilih-khs">
+    <label for="pilih-semester">Tampilkan KHS</label>
+    <div class="khs-pilih__kotak">
+      <select id="pilih-semester" name="semester">
+        {% for s in khs %}
+          <option value="{{ s.kode }}" {% if s.kode == terpilih %}selected{% endif %}>{{ s.label_pilih }}{% if s.semester_ke %} · semester {{ s.semester_ke }}{% endif %}{% if not s.lengkap %} · berjalan{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <noscript><button class="tombol tombol--kecil" type="submit">Tampilkan</button></noscript>
+  </form>
+
+  {% for s in khs %}
+    <div class="khs-isi" data-khs="{{ s.kode }}" {% if s.kode != terpilih %}hidden{% endif %}>
+      <div class="khs-isi__kepala">
+        <div>
+          <h2>{{ s.label_pilih }}</h2>
+          <span class="small muted">Tahun ajaran {{ s.tahun_ajaran }}{% if s.semester_ke %} · semester {{ s.semester_ke }}{% endif %} · {{ s.sks }} SKS</span>
+        </div>
+        <div class="khs__angka">
+          <span>IPS <b>{{ s.ips|default:"–" }}</b></span>
+          <span>IPK <b>{{ s.ipk|default:"–" }}</b></span>
+          <span class="lencana {% if s.warna %}lencana--{{ s.warna }}{% endif %}" title="Dibanding semester sebelumnya">{{ s.panah }} {{ s.label }}{% if s.perubahan is not None and s.label_kode != 'AWAL' %} ({% if s.perubahan > 0 %}+{% endif %}{{ s.perubahan|floatformat:2 }}){% endif %}</span>
+        </div>
+      </div>
+      <div class="kartu__aksi" style="margin:4px 0 12px">
+        <a class="tombol tombol--kecil" href="{% url 'administrasi:cetak_khs' s.kode %}" target="_blank" rel="noopener">Cetak KHS</a>
+        <a class="tombol tombol--kecil" href="{% url 'administrasi:cetak_nilai_tugas' s.kode %}" target="_blank" rel="noopener">Cetak nilai tugas</a>
+      </div>
+      <div class="tabel-wrap">
+        <table class="tabel">
+          <thead><tr><th>Kode</th><th>Mata kuliah</th><th class="angka">SKS</th><th class="angka">Nilai</th><th class="angka">Huruf</th><th class="angka">Bobot</th><th class="angka">Mutu</th></tr></thead>
+          <tbody>
+            {% for m in s.mk %}
+              <tr>
+                <td>{{ m.mk_kode }}</td>
+                <td>{{ m.mk_nama }}</td>
+                <td class="angka">{{ m.sks }}</td>
+                <td class="angka">{{ m.nilai_angka|default_if_none:"–" }}</td>
+                <td class="angka">{% if m.huruf %}<span class="lencana {% if m.huruf == 'E' %}lencana--critical{% elif m.huruf == 'D' %}lencana--warning{% endif %}">{{ m.huruf }}</span>{% else %}<span class="muted">belum</span>{% endif %}</td>
+                <td class="angka">{{ m.bobot|default_if_none:"–" }}</td>
+                <td class="angka">{{ m.mutu|default_if_none:"–" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><th colspan="2">Jumlah</th><th class="angka">{{ s.sks }}</th><th colspan="3"></th><th class="angka">{% if s.lengkap %}{{ s.mutu }}{% else %}–{% endif %}</th></tr></tfoot>
+        </table>
+      </div>
+      {% if not s.lengkap %}<p class="small muted" style="margin-bottom:0">Semester berjalan: nilai tampil setelah dikunci dosen.</p>{% endif %}
+    </div>
+  {% endfor %}
+</section>
+{% else %}
+  <div class="kartu mb"><p class="kosong">Belum ada KRS yang disetujui.</p></div>
+{% endif %}
+<section class="kartu mb" id="parameter-penilaian">
+  <div class="kartu__judul"><h2>Parameter penilaian</h2><span class="small muted">huruf mutu dan bobot</span></div>
+  {% include "partials/skala_nilai.html" with skala=skala %}
+</section>
+<p class="catatan-sql">KHS dari view <code>v_khs</code>; IPS, IPK berjalan, dan label tren dari <code>v_khs_semester</code> (dibangun di atas <code>v_tren_ips</code> dengan <code>LAG()</code>). Naik/Turun bila IPS berubah minimal 0,10; selain itu Stabil. Nilai hanya tampil setelah dikunci dosen.</p>
+{% endblock %}
+
+{% block skrip %}
+<script>
+  // Pilih semester: tampilkan satu KHS tanpa memuat ulang halaman; alamat ikut berubah (?semester=...)
+  // agar bisa di-refresh atau dibagikan. Tanpa JavaScript, form GET biasa tetap bekerja.
+  (function () {
+    var pilih = document.getElementById("pilih-semester");
+    if (!pilih) return;
+    var panel = document.querySelectorAll(".khs-isi");
+    pilih.addEventListener("change", function () {
+      panel.forEach(function (p) { p.hidden = p.dataset.khs !== pilih.value; });
+      var url = new URL(window.location.href);
+      url.searchParams.set("semester", pilih.value);
+      history.replaceState(null, "", url);
+    });
+  })();
+</script>
+{% endblock %}

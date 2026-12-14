@@ -1,0 +1,12 @@
+Halo {{ nama }},
+
+Kode {{ tujuan }} SIAKAD Sains Data kamu adalah:
+
+{{ kode }}
+
+Kode berlaku {{ menit }} menit dan hanya bisa dipakai sekali.
+Jangan berikan kode ini kepada siapa pun, termasuk yang mengaku petugas kampus.
+
+Jika kamu tidak meminta kode ini, abaikan email ini.
+
+SIAKAD Sains Data UPN Veteran Jawa Timur

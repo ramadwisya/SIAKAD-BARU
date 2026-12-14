@@ -1,0 +1,23 @@
+{# Peringatan kehadiran dini. Butuh: peringatan (baris v_peringatan_hadir yang tingkatnya bukan AMAN). #}
+{% if peringatan %}
+  {% with kritis=peringatan.0.tingkat %}
+  <section class="kartu peringatan {% if kritis == 'KRITIS' %}peringatan--kritis{% endif %} mb" role="status">
+    <span class="peringatan__ikon" aria-hidden="true">!</span>
+    <div>
+      <h2>{% if kritis == 'KRITIS' %}Kehadiran di bawah syarat ujian{% else %}Kehadiran perlu dijaga{% endif %}</h2>
+      <p class="small muted" style="margin:2px 0 0">Syarat ETS/EAS: hadir minimal 80% (izin dan sakit dihitung hadir). Peringatan muncul sejak di bawah 85%.</p>
+      <ul class="small">
+        {% for p in peringatan %}
+          <li>
+            <a href="{% url 'administrasi:presensi' %}?kelas={{ p.kelas_id }}"><b>{{ p.mk_nama }}</b></a> ·
+            <span class="lencana {% if p.tingkat == 'KRITIS' %}lencana--critical{% else %}lencana--warning{% endif %}">{{ p.persen_hadir|floatformat:"-1" }}%</span> ·
+            {% if p.boleh_absen < 0 %}Syarat 80% sudah tidak bisa dicapai. Segera temui dosen pengampu.
+            {% elif p.boleh_absen == 0 %}Tidak boleh absen lagi sampai akhir semester.
+            {% else %}Boleh absen paling banyak {{ p.boleh_absen }} kali lagi dari {{ p.sisa_pertemuan }} pertemuan tersisa.{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endwith %}
+{% endif %}

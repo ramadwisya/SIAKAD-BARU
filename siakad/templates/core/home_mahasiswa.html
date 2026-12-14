@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load siakad_tags humanize %}
+{% block judul %}Home{% endblock %}
+{% block konten %}
+<section class="hero">
+  {% include "partials/motif/jaringan.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">{{ nav_salam }}</span>
+    <h1>{{ user.mahasiswa.nama }}</h1>
+    <p>{% if semester %}{{ semester }}{% if ringkasan.semester_ke %} · Semester {{ ringkasan.semester_ke }}{% endif %}{% else %}Belum ada semester aktif{% endif %} · NPM {{ user.username }}</p>
+    <div class="chips">
+      <span class="lencana lencana--kuat">Dosen wali: {{ user.mahasiswa.dosen_wali.nama_lengkap }}</span>
+      {% if krs_terbuka and sem_krs %}<a class="lencana lencana--kuat" href="{% url 'administrasi:krs' %}">KRS {{ sem_krs.get_jenis_display }}: {% if krs_berikut %}{{ krs_berikut.get_status_display|lower }}{% else %}belum diisi{% endif %}</a>{% endif %}
+      {% if tracker.jumlah %}<span class="lencana lencana--kuat">{{ tracker.jumlah }} tugas menunggu</span>{% endif %}
+      {% if tracker.terdekat %}<a class="lencana lencana--kuat" href="{% url 'akademik:tugas_detail' tracker.terdekat.tugas_id %}">Terdekat: {{ tracker.terdekat.judul|truncatechars:40 }} · {{ tracker.terdekat.sisa }}</a>{% endif %}
+    </div>
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+<div class="grid grid-4 mb">
+  <div class="kartu stat2">
+    <span class="ikon ikon--sian">{% include "partials/ikon/ipk.svg" %}</span>
+    <div class="stat"><span class="stat__label">IPK</span><span class="stat__nilai">{{ ringkasan.ipk|default:"–" }}</span><span class="small muted">{{ ringkasan.sks_lulus|default:0 }} SKS lulus</span></div>
+  </div>
+  <div class="kartu stat2">
+    <span class="ikon ikon--tosca">{% include "partials/ikon/ips.svg" %}</span>
+    <div class="stat"><span class="stat__label">IPS<br>terakhir</span><span class="stat__nilai">{{ ips_terakhir.ips|default:"–" }}</span>
+      {% if ips_delta is not None %}
+        {% if ips_delta > 0 %}<span class="stat__delta stat__delta--naik">▲ {{ ips_delta|floatformat:2 }} vs semester lalu</span>
+        {% elif ips_delta < 0 %}<span class="stat__delta stat__delta--turun">▼ {{ ips_delta|floatformat:2|cut:"-" }} vs semester lalu</span>
+        {% else %}<span class="stat__delta muted">= sama dengan semester lalu</span>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="kartu stat2">
+    <span class="ikon ikon--emas">{% include "partials/ikon/ukt.svg" %}</span>
+    <div class="stat"><span class="stat__label">UKT<br>semester ini</span>
+      {% if registrasi %}
+        {% if registrasi.status_ukt == 'LUNAS' %}<span class="stat__nilai stat__nilai--teks">Lunas</span>
+        {% else %}<span class="stat__nilai stat__nilai--teks stat__nilai--critical">Belum lunas</span>{% endif %}
+        <span class="small muted" title="VA {{ registrasi.no_va }}">Rp{{ registrasi.nominal|intcomma }}</span>
+        {% if registrasi.status_ukt != 'LUNAS' %}<span class="small muted">jatuh tempo {{ registrasi.jatuh_tempo|date:"d M" }}</span>{% endif %}
+      {% else %}<span class="stat__nilai stat__nilai--teks">–</span><span class="small muted">belum ada tagihan</span>{% endif %}
+    </div>
+  </div>
+  <div class="kartu stat2">
+    <span class="ikon ikon--hijau">{% include "partials/ikon/krs.svg" %}</span>
+    <div class="stat"><span class="stat__label">KRS<br>semester ini</span>
+      {% if registrasi.status_krs == 'DISETUJUI' %}<span class="stat__nilai stat__nilai--teks">Disetujui</span>
+      {% elif registrasi.status_krs %}<span class="stat__nilai stat__nilai--teks stat__nilai--warning">{{ registrasi.status_krs|title }}</span>
+      {% else %}<span class="stat__nilai stat__nilai--teks">Belum diisi</span>{% endif %}
+      {% if sks_krs %}<span class="small muted">{{ sks_krs }} SKS</span>
+      {% elif registrasi.status_ukt != 'LUNAS' %}<span class="small muted">terbuka setelah UKT lunas</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% include "partials/peringatan_hadir.html" with peringatan=peringatan_hadir %}
+
+<div class="grid grid-2 mb">
+  <a class="pintu pintu--tosca" href="{% url 'akademik:beranda' %}">
+    <span class="ikon">{% include "partials/ikon/akad.svg" %}</span>
+    <span><span class="pintu__judul">Akademik</span><span class="pintu__teks">Mata kuliah, materi, tugas, presensi</span></span>
+  </a>
+  <a class="pintu pintu--kuning" href="{% url 'administrasi:dashboard' %}">
+    <span class="ikon">{% include "partials/ikon/adm.svg" %}</span>
+    <span><span class="pintu__judul">Administrasi</span><span class="pintu__teks">Nilai, KRS, hasil studi, ujian ETS/EAS, UKT</span></span>
+  </a>
+</div>
+
+<div class="grid grid-sidebar">
+  <div class="grid">
+    {% if tracker %}
+      {% include "partials/deadline_tracker.html" with tracker=tracker judul="Tugas terdekat" %}
+    {% endif %}
+    <section class="kartu">
+      <div class="kartu__judul"><h2>Kuliah hari ini</h2></div>
+      {% if kelas_hari_ini %}
+        <ul class="daftar">
+          {% for d in kelas_hari_ini %}
+            <li>
+              <strong><span class="mkdot" style="background:{{ d.kelas.mata_kuliah.kode|warna_mk }}"></span> <a href="{% url 'akademik:kelas' d.kelas_id %}">{{ d.kelas.mata_kuliah.nama }}</a></strong>
+              <div class="daftar__meta">
+                <span class="lencana lencana--{{ d.kelas.mata_kuliah.jenis|lower }}">{{ d.kelas.mata_kuliah.jenis }}</span>
+                <span>{{ d.kelas.jam_mulai|time:"H.i" }}–{{ d.kelas.jam_selesai|time:"H.i" }}</span>
+                <span>Ruang {{ d.kelas.ruang|default:"–" }}</span>
+                <span>Kelas {{ d.kelas.kode_kelas }}</span>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="kosong">Tidak ada jadwal kuliah hari ini.</p>
+      {% endif %}
+    </section>
+  </div>
+  <div class="grid">
+  {% if notifikasi %}
+    <section class="kartu">
+      <div class="kartu__judul"><h2>Notifikasi</h2><a class="small" href="{% url 'notifikasi:daftar' %}">Semua</a></div>
+      <ul class="daftar">
+        {% for n in notifikasi %}
+          <li>
+            {% if n.tautan %}<a href="{% url 'notifikasi:buka' n.pk %}">{{ n.judul }}</a>{% else %}<b>{{ n.judul }}</b>{% endif %}
+            {% if n.dibaca_at is None %} <span class="lencana lencana--warning">baru</span>{% endif %}
+            {% if n.isi %}<div class="small">{{ n.isi }}</div>{% endif %}
+            <div class="daftar__meta">{{ n.dibuat_at|date:"d M Y, H.i" }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  <section class="kartu">
+    <div class="kartu__judul">
+      <h2>Pengumuman</h2>
+      <a class="small" href="{% url 'pengumuman:master_room' %}">Semua</a>
+    </div>
+    {% if pengumuman %}
+      <ul class="daftar">
+        {% for p in pengumuman %}
+          <li>
+            <a href="{% url 'pengumuman:detail' p.pk %}">{{ p.judul }}</a>
+            <div class="daftar__meta"><span class="lencana lencana--{{ p.kategori }}">{{ p.get_kategori_display }}</span>{{ p.publish_at|date:"d M Y" }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="kosong">Belum ada pengumuman.</p>
+    {% endif %}
+  </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block judul %}{{ p.judul }}{% endblock %}
+{% block konten %}
+<p><a href="{% url 'pengumuman:master_room' %}">← Semua pengumuman</a></p>
+<article class="kartu">
+  <div class="daftar__meta">
+    <span class="lencana lencana--{{ p.kategori }}">{{ p.get_kategori_display }}</span>
+    <time datetime="{{ p.publish_at|date:'c' }}">{{ p.publish_at|date:"l, d F Y, H.i" }}</time>
+  </div>
+  <h1 style="margin-top:8px">{{ p.judul }}</h1>
+  <div>{{ p.isi|linebreaks }}</div>
+  {% if p.lampiran %}<p><a class="tombol tombol--kecil" href="{% url 'pengumuman:lampiran' p.pk %}" download>Unduh lampiran</a>
+    <span class="small muted">{{ p.nama_lampiran }}</span></p>{% endif %}
+</article>
+{% endblock %}

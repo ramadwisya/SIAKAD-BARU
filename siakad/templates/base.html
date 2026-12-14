@@ -1,0 +1,103 @@
+{% load static %}<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block judul %}SIAKAD{% endblock %} · SIAKAD Sains Data UPN</title>
+  <link rel="icon" href="{% static 'img/logo-sains-data.svg' %}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  {% comment %}?v= memaksa browser mengambil CSS/JS terbaru setelah update (naikkan angkanya tiap ada perubahan).{% endcomment %}
+  <link rel="stylesheet" href="{% static 'css/siakad.css' %}?v=20261210-1">
+  <script src="{% static 'js/siakad.js' %}?v=20261209-7" defer></script>
+  <script src="{% static 'js/grafik.js' %}?v=20261209-7" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="{% if user.is_authenticated %}{% url 'core:home' %}{% else %}{% url 'pengumuman:master_room' %}{% endif %}">
+        <span class="brand__ubin">
+          {% if nav_logo_prodi %}<img src="{% static nav_logo_prodi %}" alt="Logo Program Studi Sains Data" width="40" height="40">{% else %}{% include "partials/logo.svg" %}{% endif %}
+        </span>
+        {% if nav_logo_upn %}
+          <span class="brand__ubin brand__ubin--upn">
+            <img src="{% static nav_logo_upn %}" alt="Logo UPN Veteran Jawa Timur" width="40" height="40">
+          </span>
+        {% endif %}
+        <span class="brand__teks">
+          <span class="brand__nama">SIAKAD</span>
+          <span class="brand__sub">Sains Data UPN Veteran Jawa Timur</span>
+        </span>
+      </a>
+
+      {% if user.is_authenticated %}
+        <nav class="nav" aria-label="Navigasi utama">
+          <a href="{% url 'core:home' %}" class="{% if nav_modul == 'core' %}aktif{% endif %}">Home</a>
+          {% if nav_peran == 'mahasiswa' or nav_peran == 'dosen' %}
+            <a href="{% url 'akademik:beranda' %}" class="{% if nav_modul == 'akademik' %}aktif{% endif %}">Akademik</a>
+          {% endif %}
+          {% if nav_peran == 'mahasiswa' %}
+            <a href="{% url 'administrasi:dashboard' %}" class="{% if nav_modul == 'administrasi' %}aktif{% endif %}">Administrasi</a>
+          {% endif %}
+          {% if nav_peran == 'dosen' %}
+            <a href="{% url 'administrasi:perwalian' %}" class="{% if nav_modul == 'administrasi' %}aktif{% endif %}">Perwalian</a>
+          {% endif %}
+          <a href="{% url 'pengumuman:master_room' %}" class="{% if nav_modul == 'pengumuman' %}aktif{% endif %}">Pengumuman</a>
+          {% if user.is_staff %}<a href="{% url 'admin:index' %}">Panel admin</a>{% endif %}
+        </nav>
+        <div class="topbar__kanan">
+          <a class="lonceng" href="{% url 'notifikasi:daftar' %}" aria-label="Notifikasi{% if nav_notif_belum_dibaca %} ({{ nav_notif_belum_dibaca }} belum dibaca){% endif %}" title="Notifikasi">
+            {% include "partials/ikon/bel.svg" %}{% if nav_notif_belum_dibaca %}<span class="lonceng__titik"></span>{% endif %}
+          </a>
+          <div class="pengguna">
+            <div class="pengguna__nama">{{ nav_nama }}</div>
+            <div class="pengguna__peran">{{ user.get_peran_display }} · {{ user.username }}</div>
+          </div>
+          <form method="post" action="{% url 'akun:keluar' %}">
+            {% csrf_token %}
+            <button class="tombol tombol--kecil" type="submit">Keluar</button>
+          </form>
+        </div>
+      {% else %}
+        <div class="topbar__kanan">
+          <a class="tombol tombol--kecil" href="{% url 'akun:masuk' %}">Masuk</a>
+        </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="konten" id="konten">
+    {% block konten %}{% endblock %}
+  </main>
+
+  {% include "partials/messages.html" %}
+
+  {# Dialog konfirmasi bersama. Pakai: <form data-konfirmasi="Pertanyaan?" data-konfirmasi-tombol="Hapus"> #}
+  <dialog class="dialog" id="dialog-konfirmasi" aria-labelledby="dialog-konfirmasi-judul">
+    <div class="dialog__ikon" aria-hidden="true">!</div>
+    <h2 id="dialog-konfirmasi-judul">Yakin?</h2>
+    <p id="dialog-konfirmasi-teks"></p>
+    <div class="dialog__aksi">
+      <button class="tombol" type="button" data-dialog="batal">Batal</button>
+      <button class="tombol tombol--bahaya" type="button" data-dialog="ya">Ya, lanjutkan</button>
+    </div>
+  </dialog>
+
+  {% if user.is_authenticated %}
+    <nav class="bottomnav" aria-label="Navigasi utama (HP)">
+      <a href="{% url 'core:home' %}" class="{% if nav_modul == 'core' %}aktif{% endif %}">{% include "partials/ikon/home.svg" %}Home</a>
+      {% if nav_peran == 'mahasiswa' or nav_peran == 'dosen' %}
+        <a href="{% url 'akademik:beranda' %}" class="{% if nav_modul == 'akademik' %}aktif{% endif %}">{% include "partials/ikon/akad.svg" %}Akademik</a>
+      {% endif %}
+      {% if nav_peran == 'mahasiswa' %}
+        <a href="{% url 'administrasi:dashboard' %}" class="{% if nav_modul == 'administrasi' %}aktif{% endif %}">{% include "partials/ikon/adm.svg" %}Administrasi</a>
+      {% endif %}
+      {% if nav_peran == 'dosen' %}
+        <a href="{% url 'administrasi:perwalian' %}" class="{% if nav_modul == 'administrasi' %}aktif{% endif %}">{% include "partials/ikon/adm.svg" %}Perwalian</a>
+      {% endif %}
+      <a href="{% url 'pengumuman:master_room' %}" class="{% if nav_modul == 'pengumuman' %}aktif{% endif %}">{% include "partials/ikon/umum.svg" %}Pengumuman</a>
+    </nav>
+  {% endif %}
+  {% block skrip %}{% endblock %}
+</body>
+</html>

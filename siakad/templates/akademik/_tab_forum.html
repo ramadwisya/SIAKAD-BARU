@@ -1,0 +1,43 @@
+<div class="grid grid-2">
+  <section class="panel-forum">
+    <div class="kartu__judul"><h2>Grup WhatsApp kelas</h2>{% if ada_grup %}<span class="small muted">diperbarui {{ kelas.grup_diperbarui_at|date:"d M Y, H.i" }}</span>{% endif %}</div>
+    {% if ada_grup %}
+      <div class="grup-wa">
+        {% if kelas.grup_qr %}
+          <img class="grup-wa__qr" src="{% url 'akademik:grup_qr' kelas.pk %}?v={{ kelas.grup_diperbarui_at|date:'U' }}"
+               alt="Kode QR untuk bergabung ke grup WhatsApp kelas {{ kelas.mata_kuliah.nama }}" width="220" height="220">
+        {% endif %}
+        <div>
+          <p style="margin-top:0">Pindai kode QR dengan kamera HP{% if kelas.grup_tautan %}, atau buka tautan undangan{% endif %} untuk bergabung ke grup kelas.</p>
+          {% if kelas.grup_tautan %}<a class="tombol tombol--utama" href="{{ kelas.grup_tautan }}" target="_blank" rel="noopener noreferrer">Gabung lewat tautan</a>{% endif %}
+          {% if kelas.grup_catatan %}<p class="small" style="margin-bottom:0"><b>Catatan dosen:</b> {{ kelas.grup_catatan }}</p>{% endif %}
+        </div>
+      </div>
+      <p class="small muted" style="margin-bottom:0">QR hanya bisa dibuka peserta dan pengampu kelas ini. Jangan sebarkan ke luar kelas.</p>
+    {% else %}
+      <p class="kosong">{% if pengampu %}Belum ada grup. Unggah kode QR grup WhatsApp lewat formulir di samping.{% else %}Dosen belum membagikan grup WhatsApp kelas.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  {% if pengampu %}
+    <section class="panel-forum">
+      <h2>{% if ada_grup %}Perbarui{% else %}Bagikan{% endif %} grup kelas</h2>
+      <form method="post" enctype="multipart/form-data" action="{% url 'akademik:grup_simpan' kelas.pk %}">
+        {% csrf_token %}
+        {% if form_grup.non_field_errors %}<div class="galat-form">{{ form_grup.non_field_errors|join:" " }}</div>{% endif %}
+        {% include "partials/field.html" with field=form_grup.grup_qr %}
+        {% include "partials/field.html" with field=form_grup.grup_tautan %}
+        {% include "partials/field.html" with field=form_grup.grup_catatan %}
+        {% if kelas.grup_qr %}
+          <div class="field field--centang">{{ form_grup.hapus_qr }} <label for="{{ form_grup.hapus_qr.id_for_label }}">{{ form_grup.hapus_qr.label }}</label></div>
+        {% endif %}
+        <button class="tombol tombol--utama" type="submit">Simpan</button>
+      </form>
+    </section>
+  {% else %}
+    <section class="panel-forum">
+      <h2>Diskusi di SIAKAD</h2>
+      <p class="kosong">Forum diskusi per topik di SIAKAD dibangun setelah presentasi. Untuk sekarang, pakai grup WhatsApp kelas.</p>
+    </section>
+  {% endif %}
+</div>

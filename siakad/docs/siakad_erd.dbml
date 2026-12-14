@@ -1,0 +1,394 @@
+// SIAKAD Sains Data UPN - ERD (34 tabel, MySQL 8). Tiga peran: Superadmin, Dosen, Mahasiswa.
+// Cara pakai: buka https://dbdiagram.io/d , hapus contoh bawaan, tempel seluruh isi file ini.
+// Export: tombol Export -> PNG / PDF / MySQL.
+
+Project siakad {
+  database_type: 'MySQL'
+  Note: 'SIAKAD Sains Data UPN Veteran Jawa Timur - tugas Basis Data Lanjut'
+}
+
+// ===================== REFERENSI =====================
+Table prodi {
+  id bigint [pk, increment]
+  kode varchar(10) [unique, not null]
+  nama varchar(100) [not null]
+  jenjang varchar(10) [not null, default: 'S1']
+  kaprodi_id bigint [ref: > dosen.id, note: 'Koordinator Program Studi']
+}
+
+Table semester_akademik {
+  id bigint [pk, increment]
+  kode varchar(5) [unique, not null, note: 'TTTTJ, mis. 20261']
+  tahun_ajaran varchar(9) [not null]
+  jenis varchar(6) [not null, note: 'GANJIL / GENAP / ANTARA']
+  tgl_mulai date [not null]
+  tgl_selesai date [not null]
+  krs_mulai datetime
+  krs_selesai datetime
+  is_aktif bool [not null]
+  aktif_kunci tinyint [unique, note: 'generated: IF(is_aktif,1,NULL) - hanya 1 semester aktif']
+}
+
+Table skala_nilai {
+  huruf varchar(2) [pk]
+  batas_bawah decimal(5,2) [not null]
+  batas_atas decimal(5,2) [not null]
+  bobot decimal(3,2) [not null]
+  lulus bool [not null]
+}
+
+Table kelompok_ukt {
+  id bigint [pk, increment]
+  golongan smallint [unique, not null]
+  nominal decimal(12,0) [not null]
+}
+
+Table pengaturan_akademik {
+  kunci varchar(50) [pk, note: 'max_sks, min_hadir_ujian_persen, jumlah_pertemuan, ...']
+  nilai varchar(100) [not null]
+  keterangan varchar(200)
+}
+
+// ===================== ORANG =====================
+Table dosen {
+  id bigint [pk, increment]
+  nip varchar(20) [unique, not null]
+  nidn varchar(20)
+  nama varchar(100) [not null]
+  gelar_depan varchar(20)
+  gelar_belakang varchar(40)
+  email varchar(254) [unique, not null, note: '@lecturer.upnjatim.ac.id']
+  no_hp varchar(20)
+  prodi_id bigint [not null, ref: > prodi.id]
+  is_aktif bool [not null]
+}
+
+Table mahasiswa {
+  id bigint [pk, increment]
+  npm varchar(11) [unique, not null]
+  nama varchar(100) [not null]
+  jenis_kelamin varchar(1) [not null]
+  tempat_lahir varchar(60)
+  tanggal_lahir date
+  angkatan smallint [not null]
+  prodi_id bigint [not null, ref: > prodi.id]
+  dosen_wali_id bigint [not null, ref: > dosen.id]
+  kelompok_ukt_id bigint [not null, ref: > kelompok_ukt.id]
+  email varchar(254) [unique, not null, note: '@student.upnjatim.ac.id']
+  no_hp varchar(20)
+  alamat longtext
+  status varchar(8) [not null, note: 'AKTIF / CUTI / NONAKTIF / LULUS / DO']
+}
+
+// ===================== KURIKULUM =====================
+Table mata_kuliah {
+  kode varchar(10) [pk]
+  nama varchar(100) [not null]
+  sks smallint [not null]
+  jenis varchar(3) [not null, note: 'MKR / MKU']
+  semester_paket smallint [not null]
+  prodi_id bigint [ref: > prodi.id, note: 'NULL untuk MKU']
+}
+
+Table prasyarat_mk {
+  id bigint [pk, increment]
+  mata_kuliah_id varchar(10) [not null, ref: > mata_kuliah.kode]
+  prasyarat_id varchar(10) [not null, ref: > mata_kuliah.kode]
+  nilai_minimal varchar(2) [not null, default: 'D', ref: > skala_nilai.huruf]
+  indexes { (mata_kuliah_id, prasyarat_id) [unique] }
+}
+
+Table kelas {
+  id bigint [pk, increment]
+  mata_kuliah_id varchar(10) [not null, ref: > mata_kuliah.kode]
+  semester_id bigint [not null, ref: > semester_akademik.id]
+  kode_kelas varchar(10) [not null]
+  kuota smallint [not null]
+  hari smallint [not null, note: '1 Senin ... 6 Sabtu']
+  jam_mulai time [not null]
+  jam_selesai time [not null]
+  ruang varchar(20)
+  grup_qr varchar(255) [note: 'file QR grup WhatsApp kelas']
+  grup_tautan varchar(200) [note: 'https://chat.whatsapp.com/...']
+  grup_catatan varchar(200)
+  grup_diperbarui_at datetime
+  indexes { (mata_kuliah_id, semester_id, kode_kelas) [unique] }
+}
+
+Table kelas_dosen {
+  id bigint [pk, increment]
+  kelas_id bigint [not null, ref: > kelas.id]
+  dosen_id bigint [not null, ref: > dosen.id]
+  peran varchar(11) [not null, note: 'KOORDINATOR / ANGGOTA']
+  indexes { (kelas_id, dosen_id) [unique] }
+}
+
+// ===================== AKUN & KEAMANAN =====================
+Table akun {
+  id bigint [pk, increment]
+  username varchar(30) [unique, not null, note: 'NPM / NIP']
+  email varchar(254) [unique, not null]
+  password varchar(128) [not null]
+  mahasiswa_id bigint [unique, ref: - mahasiswa.id]
+  dosen_id bigint [unique, ref: - dosen.id]
+  is_active bool [not null]
+  is_staff bool [not null]
+  is_superuser bool [not null]
+  last_login datetime
+  diaktivasi_at datetime [note: 'waktu akun mulai aktif']
+  gagal_login smallint [not null]
+  terkunci_sampai datetime
+  dibuat_at datetime [not null]
+  Note: 'CHECK: paling banyak satu dari mahasiswa_id / dosen_id terisi; tanpa identitas = Superadmin'
+}
+
+Table otp_token {
+  id bigint [pk, increment]
+  akun_id bigint [not null, ref: > akun.id]
+  tujuan varchar(8) [not null, note: 'RESET (lupa password)']
+  kode_hash varchar(128) [not null]
+  kedaluwarsa datetime [not null]
+  percobaan smallint [not null]
+  dipakai_at datetime
+  dibuat_at datetime [not null]
+}
+
+Table audit_log {
+  id bigint [pk, increment]
+  tabel varchar(64) [not null]
+  record_id varchar(64) [not null]
+  aksi varchar(10) [not null]
+  data_lama json
+  data_baru json
+  oleh varchar(100)
+  waktu datetime [not null]
+  Note: 'Diisi trigger, bukan aplikasi'
+}
+
+// ===================== KRS & NILAI =====================
+Table krs {
+  id bigint [pk, increment]
+  mahasiswa_id bigint [not null, ref: > mahasiswa.id]
+  semester_id bigint [not null, ref: > semester_akademik.id]
+  status varchar(9) [not null, note: 'DRAFT / DIAJUKAN / DISETUJUI / REVISI']
+  total_sks smallint [not null]
+  diajukan_at datetime
+  diputuskan_at datetime
+  diputuskan_oleh_id bigint [ref: > dosen.id, note: 'dosen wali']
+  catatan longtext
+  indexes { (mahasiswa_id, semester_id) [unique] }
+}
+
+Table krs_detail {
+  id bigint [pk, increment]
+  krs_id bigint [not null, ref: > krs.id]
+  kelas_id bigint [not null, ref: > kelas.id]
+  indexes { (krs_id, kelas_id) [unique] }
+}
+
+Table bobot_komponen {
+  id bigint [pk, increment]
+  prodi_id bigint [not null, ref: > prodi.id]
+  komponen varchar(5) [not null, note: 'TUGAS / KUIS / ETS / EAS']
+  bobot decimal(5,2) [not null]
+  indexes { (prodi_id, komponen) [unique] }
+  Note: 'Total per prodi = 100, dijaga sp_set_bobot_prodi'
+}
+
+Table nilai_komponen {
+  id bigint [pk, increment]
+  krs_detail_id bigint [not null, ref: > krs_detail.id]
+  komponen varchar(5) [not null]
+  nilai decimal(5,2) [not null]
+  diinput_oleh_id bigint [ref: > dosen.id]
+  diinput_at datetime [not null]
+  indexes { (krs_detail_id, komponen) [unique] }
+}
+
+Table nilai {
+  krs_detail_id bigint [pk, ref: - krs_detail.id]
+  nilai_angka decimal(5,2) [note: 'dihitung sp_hitung_nilai_akhir']
+  huruf varchar(2) [ref: > skala_nilai.huruf, note: 'diisi trigger']
+  bobot decimal(3,2)
+  dikunci bool [not null]
+  diperbarui_at datetime
+}
+
+// ===================== KEUANGAN =====================
+Table tagihan_ukt {
+  id bigint [pk, increment]
+  mahasiswa_id bigint [not null, ref: > mahasiswa.id]
+  semester_id bigint [not null, ref: > semester_akademik.id]
+  nominal decimal(12,0) [not null]
+  no_va varchar(20) [unique, not null]
+  jatuh_tempo date [not null]
+  status varchar(7) [not null, note: 'BELUM / LUNAS (trigger)']
+  lunas_at datetime
+  indexes { (mahasiswa_id, semester_id) [unique] }
+}
+
+Table pembayaran {
+  id bigint [pk, increment]
+  tagihan_id bigint [not null, ref: > tagihan_ukt.id]
+  bank varchar(30) [not null]
+  no_referensi varchar(40) [unique, not null]
+  jumlah decimal(12,0) [not null]
+  dibayar_at datetime [not null]
+  dicatat_oleh_id bigint [ref: > akun.id, note: 'Superadmin yang mencatat']
+  dibuat_at datetime [not null]
+}
+
+// ===================== KOMUNIKASI =====================
+Table pengumuman {
+  id bigint [pk, increment]
+  judul varchar(200) [not null]
+  isi longtext [not null]
+  kategori varchar(8) [not null, note: 'AKADEMIK / UJIAN / KEUANGAN / UMUM']
+  lingkup varchar(7) [not null, note: 'JURUSAN / KELAS']
+  kelas_id bigint [ref: > kelas.id]
+  is_pinned bool [not null]
+  publish_at datetime [not null]
+  expired_at datetime
+  penulis_id bigint [ref: > akun.id]
+  lampiran varchar(100)
+}
+
+Table notifikasi {
+  id bigint [pk, increment]
+  akun_id bigint [not null, ref: > akun.id]
+  judul varchar(200) [not null]
+  isi longtext
+  tautan varchar(200)
+  tipe varchar(20) [not null]
+  dibaca_at datetime
+  dibuat_at datetime [not null]
+}
+
+Table antrean_email {
+  id bigint [pk, increment]
+  ke varchar(254) [not null]
+  subjek varchar(200) [not null]
+  isi_teks longtext [not null]
+  isi_html longtext
+  status varchar(8) [not null, note: 'PENDING / TERKIRIM / GAGAL']
+  percobaan smallint [not null]
+  error longtext
+  dibuat_at datetime [not null]
+  terkirim_at datetime
+}
+
+Table preferensi_notifikasi {
+  akun_id bigint [pk, ref: - akun.id]
+  email_tugas bool [not null]
+  email_kuis bool [not null]
+  email_materi_digest bool [not null]
+  email_pengingat bool [not null]
+}
+
+// ===================== AKADEMIK (LMS) TAHAP 1 =====================
+Table topik {
+  id bigint [pk, increment]
+  kelas_id bigint [not null, ref: > kelas.id]
+  judul varchar(150) [not null]
+  urutan smallint [not null]
+  indexes { (kelas_id, urutan) [unique] }
+}
+
+Table materi {
+  id bigint [pk, increment]
+  topik_id bigint [not null, ref: > topik.id]
+  judul varchar(150) [not null]
+  tipe varchar(4) [not null, note: 'FILE / LINK']
+  file varchar(255) [not null, note: 'wajib jika FILE (CHECK ck_materi_isi)']
+  url varchar(500) [not null, note: 'wajib jika LINK']
+  diunggah_oleh_id bigint [ref: > dosen.id]
+  dibuat_at datetime [not null]
+}
+
+Table pertemuan {
+  id bigint [pk, increment]
+  kelas_id bigint [not null, ref: > kelas.id]
+  pertemuan_ke smallint [not null, note: 'CHECK 1-15']
+  tanggal date [not null]
+  topik varchar(200) [not null]
+  status varchar(11) [not null, note: 'DIJADWALKAN / SELESAI']
+  dicatat_oleh_id bigint [ref: > dosen.id]
+  diperbarui_at datetime [not null]
+  indexes { (kelas_id, pertemuan_ke) [unique] }
+}
+
+Table presensi {
+  id bigint [pk, increment]
+  pertemuan_id bigint [not null, ref: > pertemuan.id]
+  mahasiswa_id bigint [not null, ref: > mahasiswa.id]
+  status varchar(1) [not null, note: 'H / I / S / A']
+  dicatat_oleh_id bigint [ref: > dosen.id]
+  diubah_at datetime [not null]
+  indexes { (pertemuan_id, mahasiswa_id) [unique] }
+}
+
+// ===================== TUGAS (tahap 2) =====================
+Table tugas {
+  id bigint [pk, increment]
+  kelas_id bigint [not null, ref: > kelas.id]
+  judul varchar(150) [not null]
+  deskripsi text [not null]
+  lampiran varchar(255) [not null, default: '']
+  tenggat datetime [not null, note: 'UTC']
+  terima_terlambat bool [not null, default: false]
+  dibuat_oleh_id bigint [ref: > dosen.id]
+  dibuat_at datetime [not null]
+  indexes { (kelas_id, tenggat) [name: 'ix_tugas_kelas_tenggat'] }
+  Note: 'tugas_kuliah pada proposal. INSERT -> trg_tugas_ai -> notifikasi TUGAS_BARU'
+}
+
+Table pengumpulan_tugas {
+  id bigint [pk, increment]
+  tugas_id bigint [not null, ref: > tugas.id]
+  mahasiswa_id bigint [not null, ref: > mahasiswa.id]
+  file varchar(255) [not null]
+  catatan text [not null]
+  dikumpulkan_at datetime [not null, note: 'diisi trigger']
+  terlambat bool [not null, note: 'dihitung trigger']
+  nilai decimal(5,2) [note: 'CHECK 0-100']
+  catatan_dosen text [not null, note: 'umpan balik dosen untuk mahasiswa']
+  dinilai_oleh_id bigint [ref: > dosen.id]
+  dinilai_at datetime
+  indexes { (tugas_id, mahasiswa_id) [unique] }
+}
+
+Table aturan_pengingat {
+  kode varchar(10) [pk, note: 'H-7 / H-3 / H-1 / J-3']
+  label varchar(60) [not null]
+  jam_sebelum smallint [not null]
+  aktif bool [not null, default: true]
+}
+
+Table notifikasi_tugas {
+  id bigint [pk, increment]
+  tugas_id bigint [not null, ref: > tugas.id]
+  mahasiswa_id bigint [not null, ref: > mahasiswa.id]
+  kode_trigger varchar(12) [not null, note: 'TUGAS_BARU atau aturan_pengingat.kode']
+  notifikasi_id bigint [ref: > notifikasi.id]
+  dibuat_at datetime [not null]
+  indexes { (tugas_id, mahasiswa_id, kode_trigger) [unique] }
+}
+
+Table blokir_ip {
+  id bigint [pk, increment]
+  ip varchar(39) [not null, unique]
+  gagal smallint [not null, default: 0]
+  gagal_terakhir datetime
+  diblokir_sampai datetime
+  Note: 'Lebih dari 3 gagal login dari satu IP -> blokir 15 menit'
+}
+
+// ===================== PENGELOMPOKAN (warna di diagram) =====================
+TableGroup Referensi { prodi semester_akademik skala_nilai kelompok_ukt pengaturan_akademik }
+TableGroup Orang { dosen mahasiswa }
+TableGroup Kurikulum { mata_kuliah prasyarat_mk kelas kelas_dosen }
+TableGroup Akun { akun otp_token audit_log blokir_ip }
+TableGroup KRS_Nilai { krs krs_detail bobot_komponen nilai_komponen nilai }
+TableGroup Keuangan { tagihan_ukt pembayaran }
+TableGroup Komunikasi { pengumuman notifikasi antrean_email preferensi_notifikasi }
+TableGroup Akademik_LMS { topik materi pertemuan presensi tugas pengumpulan_tugas aturan_pengingat notifikasi_tugas }

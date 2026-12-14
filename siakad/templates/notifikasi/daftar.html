@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block judul %}Notifikasi{% endblock %}
+{% block konten %}
+<section class="hero hero--laut">
+  {% include "partials/motif/sebar.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">Lonceng</span>
+    <h1>Notifikasi</h1>
+    <p>Tugas baru, pengingat tenggat, dan pesan dari dosen. Pengumuman prodi ada di <a href="{% url 'pengumuman:master_room' %}" style="color:inherit;text-decoration:underline">Master Room</a>.</p>
+    <div class="hero__angka">
+      <div><small>Belum dibaca</small><b>{{ belum_dibaca }}</b></div>
+      <div><small>Total</small><b>{{ halaman.paginator.count }}</b></div>
+    </div>
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+<div class="kartu__judul mb" style="flex-wrap:wrap;gap:10px">
+  <nav class="chips" aria-label="Filter notifikasi" style="margin:0">
+    <a class="chip {% if not filter %}aktif{% endif %}" href="?">Semua</a>
+    <a class="chip {% if filter == 'baru' %}aktif{% endif %}" href="?f=baru">Belum dibaca</a>
+  </nav>
+  {% if belum_dibaca %}
+    <form method="post" action="{% url 'notifikasi:baca_semua' %}">
+      {% csrf_token %}
+      <button class="tombol tombol--kecil" type="submit">Tandai semua dibaca</button>
+    </form>
+  {% endif %}
+</div>
+
+<section class="kartu">
+  {% for n in halaman %}
+    <div class="notif {% if n.dibaca_at is None %}notif--baru{% endif %}">
+      <span class="dl__dot {% if n.dibaca_at is None %}good{% endif %}" aria-hidden="true"></span>
+      <div class="notif__isi">
+        {% if n.tautan %}<a href="{% url 'notifikasi:buka' n.pk %}"><b>{{ n.judul }}</b></a>{% else %}<b>{{ n.judul }}</b>{% endif %}
+        {% if n.dibaca_at is None %} <span class="lencana lencana--aksen">baru</span>{% endif %}
+        {% if n.isi %}<div class="small">{{ n.isi }}</div>{% endif %}
+        <div class="daftar__meta"><span class="lencana">{{ n.tipe|title }}</span><span>{{ n.dibuat_at|date:"d M Y, H.i" }}</span></div>
+      </div>
+    </div>
+  {% empty %}
+    <p class="kosong">{% if filter == 'baru' %}Tidak ada notifikasi yang belum dibaca.{% else %}Belum ada notifikasi.{% endif %}</p>
+  {% endfor %}
+  {% if halaman.has_other_pages %}
+    <nav class="chips" aria-label="Halaman" style="margin-top:12px">
+      {% if halaman.has_previous %}<a class="chip" href="?f={{ filter }}&hal={{ halaman.previous_page_number }}">← Sebelumnya</a>{% endif %}
+      <span class="chip aktif">Halaman {{ halaman.number }} dari {{ halaman.paginator.num_pages }}</span>
+      {% if halaman.has_next %}<a class="chip" href="?f={{ filter }}&hal={{ halaman.next_page_number }}">Berikutnya →</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,36 @@
+<div class="kartu__judul">
+  <h2>Peserta kelas</h2>
+  <span class="small muted">{{ peserta|length }} mahasiswa · KRS disetujui</span>
+</div>
+{% if peserta %}
+  <div class="tabel-wrap">
+    <table class="tabel">
+      <thead>
+        <tr>
+          <th class="angka">No</th><th>NPM</th><th>Nama</th>
+          {% if pengampu %}<th class="angka">Hadir</th><th class="angka">Alpa</th><th class="angka">Kehadiran</th><th>Syarat ujian</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in peserta %}
+          <tr>
+            <td class="angka">{{ forloop.counter }}</td>
+            <td>{{ p.npm }}</td>
+            <td>{{ p.nama }}{% if p.mahasiswa_id == user.mahasiswa_id %} <span class="lencana lencana--aksen">kamu</span>{% endif %}</td>
+            {% if pengampu %}
+              {% with r=p.rekap %}
+                <td class="angka">{{ r.hadir_total }}/{{ r.pertemuan_selesai }}</td>
+                <td class="angka">{{ r.alpa }}</td>
+                <td class="angka">{{ r.persen_hadir|floatformat:"-1" }}%</td>
+                <td>{% if r.layak_ujian %}<span class="lencana lencana--good">✓ Memenuhi</span>{% else %}<span class="lencana lencana--critical">✗ Di bawah 80%</span>{% endif %}</td>
+              {% endwith %}
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pengampu %}<p class="small muted">Kehadiran = (hadir + izin + sakit) / pertemuan yang sudah dicatat. Dihitung oleh view <code>v_rekap_presensi</code>.</p>{% endif %}
+{% else %}
+  <p class="kosong">Belum ada peserta. Peserta muncul setelah KRS mahasiswa disetujui dosen wali.</p>
+{% endif %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block judul %}Keuangan{% endblock %}
+{% block konten %}
+{% include "administrasi/_hero.html" %}
+{% include "administrasi/_subnav.html" %}
+
+{% for x in tagihan %}
+  <section class="kartu mb">
+    <div class="kartu__judul">
+      <h2>UKT {{ x.t.semester }}</h2>
+      {% if x.t.status == 'LUNAS' %}<span class="lencana lencana--good">Lunas</span>
+      {% else %}<span class="lencana lencana--critical">Belum lunas</span>{% endif %}
+    </div>
+    <div class="ukt-ringkas">
+      <div><small>Nominal</small><b>Rp{{ x.t.nominal|floatformat:"0g" }}</b></div>
+      <div><small>Sudah dibayar</small><b>Rp{{ x.dibayar|floatformat:"0g" }}</b></div>
+      <div><small>Sisa</small><b>Rp{{ x.sisa|floatformat:"0g" }}</b></div>
+      <div><small>Virtual account</small><b>{{ x.t.no_va }}</b></div>
+      <div><small>Jatuh tempo</small><b>{{ x.t.jatuh_tempo|date:"d M Y" }}</b></div>
+    </div>
+
+    {% if x.pembayaran %}
+      <h3>Riwayat pembayaran</h3>
+      <div class="tabel-wrap"><table class="tabel">
+        <thead><tr><th>Tanggal</th><th>Bank</th><th>No. referensi</th><th class="angka">Jumlah</th></tr></thead>
+        <tbody>{% for p in x.pembayaran %}<tr><td>{{ p.dibayar_at|date:"d M Y, H.i" }}</td><td>{{ p.bank }}</td><td>{{ p.no_referensi }}</td><td class="angka">Rp{{ p.jumlah|floatformat:"0g" }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    {% elif x.t.status != 'LUNAS' %}
+      <p class="small muted">Bayar lewat virtual account di atas. Status berubah menjadi Lunas otomatis setelah pembayaran tercatat (trigger <code>trg_pembayaran_ai</code>). UKT dibayar penuh; bila ada kendala pembayaran, hubungi bagian akademik.</p>
+    {% endif %}
+
+    <div class="chips" style="margin-top:12px">
+      {% if x.boleh_cetak %}
+        <a class="tombol" href="{% url 'administrasi:bukti_registrasi' x.t.pk %}" target="_blank" rel="noopener">Cetak bukti registrasi</a>
+      {% else %}
+        <span class="small muted">Bukti registrasi: tersedia setelah UKT lunas dan KRS disetujui{% if x.status_krs %} (KRS: {{ x.status_krs|lower }}){% endif %}.</span>
+      {% endif %}
+    </div>
+  </section>
+{% empty %}
+  <div class="kartu"><p class="kosong">Belum ada tagihan UKT.</p></div>
+{% endfor %}
+{% endblock %}

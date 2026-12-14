@@ -1,0 +1,19 @@
+{# Tabel isi KRS. Parameter: detail (krs.detail_krs), krs. #}
+<div class="tabel-wrap">
+  <table class="tabel">
+    <thead><tr><th>Kode</th><th>Mata kuliah</th><th>Kelas</th><th>Jadwal</th><th>Dosen</th><th class="angka">SKS</th></tr></thead>
+    <tbody>
+      {% for d in detail %}
+        <tr>
+          <td>{{ d.mk_kode }}</td>
+          <td>{{ d.mk_nama }} <span class="lencana lencana--{{ d.jenis|lower }}">{{ d.jenis }}</span></td>
+          <td>{{ d.kode_kelas }}{% if d.ruang %}<div class="small muted">{{ d.ruang }}</div>{% endif %}</td>
+          <td style="white-space:nowrap">{{ d.jadwal }}</td>
+          <td class="small">{{ d.dosen|default:"–" }}</td>
+          <td class="angka">{{ d.sks }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="5">Total</th><th class="angka">{{ krs.total_sks }}</th></tr></tfoot>
+  </table>
+</div>

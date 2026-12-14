@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block judul %}{{ teks.judul }}{% endblock %}
+{% block konten %}
+<div class="loginwrap">
+  {% include "partials/login_sisi.html" with sisi_judul=teks.judul sisi_teks="Langkah 2 dari 2: masukkan kode OTP, lalu buat password." %}
+  <div class="kartu form-kartu">
+    <h1>{{ teks.judul }}</h1>
+    <p class="muted">Masukkan kode 6 digit yang dikirim ke <strong>{{ email_samar }}</strong>, lalu buat password.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for e in form.non_field_errors %}<div class="galat-form" role="alert">{{ e }}</div>{% endfor %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      <button class="tombol tombol--utama tombol--penuh" type="submit">{{ teks.tombol }}</button>
+    </form>
+    <form method="post" class="form-tautan">
+      {% csrf_token %}
+      <span class="muted small">Tidak menerima kode? Cek Mailpit (localhost:8025).</span>
+      <button class="tombol tombol--kecil tombol--teks" type="submit" name="kirim_ulang" value="1">Kirim ulang</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

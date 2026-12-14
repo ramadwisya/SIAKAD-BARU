@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block judul %}Home{% endblock %}
+{% block konten %}
+<section class="hero {% if user.peran == 'keuangan' %}hero--emas{% endif %}">
+  {% if user.peran == 'keuangan' %}{% include "partials/motif/batang.svg" %}{% else %}{% include "partials/motif/kurva.svg" %}{% endif %}
+  <div class="hero__isi">
+    <span class="hero__pra">{{ nav_salam }}</span>
+    <h1>{{ nav_nama }}</h1>
+    <div class="chips" style="margin:6px 0 0"><span class="lencana">{{ user.get_peran_display }}</span></div>
+    <p>{% if semester %}{{ semester }}{% endif %}</p>
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+<div class="grid grid-3 mb">
+  <div class="kartu stat2">
+    <span class="ikon ikon--emas">{% include "partials/ikon/ukt.svg" %}</span>
+    <div class="stat"><span class="stat__label">Tagihan UKT belum lunas (semester ini)</span><span class="stat__nilai">{{ tagihan_belum_lunas|default:0 }}</span></div>
+  </div>
+  <div class="kartu stat2">
+    <span class="ikon ikon--tosca">{% include "partials/ikon/krs.svg" %}</span>
+    <div class="stat"><span class="stat__label">KRS {{ sem_krs.get_jenis_display|default:"" }} menunggu dosen wali</span><span class="stat__nilai">{{ krs_diajukan|default:0 }}</span></div>
+  </div>
+  <div class="kartu stat2">
+    <span class="ikon ikon--sian">{% include "partials/ikon/panel.svg" %}</span>
+    <div class="stat"><span class="stat__label">Pengajuan keringanan UKT menunggu</span><span class="stat__nilai">{{ keringanan_menunggu }}</span></div>
+  </div>
+</div>
+
+{% if sem_krs and user.peran in 'admin_prodi superadmin' %}
+<section class="kartu mb">
+  <div class="kartu__judul">
+    <h2>Periode KRS {{ sem_krs }}</h2>
+    {% if krs_terbuka %}<span class="lencana lencana--good">Dibuka</span>{% else %}<span class="lencana">Ditutup</span>{% endif %}
+  </div>
+  <p class="small" style="margin-top:0">
+    {% if sem_krs.krs_mulai %}{{ sem_krs.krs_mulai|date:"d M Y, H.i" }} – {{ sem_krs.krs_selesai|date:"d M Y, H.i" }} WIB.{% else %}Jadwal belum diatur.{% endif %}
+    {{ krs_disetujui|default:0 }} KRS disetujui, {{ krs_diajukan|default:0 }} menunggu dosen wali, {{ tagihan_krs_belum|default:0 }} mahasiswa UKT-nya belum lunas.
+  </p>
+  <form method="post" action="{% url 'administrasi:periode_krs' %}"
+        data-konfirmasi-judul="{% if krs_terbuka %}Tutup periode KRS?{% else %}Buka periode KRS?{% endif %}"
+        data-konfirmasi="{% if krs_terbuka %}Mahasiswa tidak bisa lagi mengajukan KRS {{ sem_krs }}. Pengajuan yang sudah masuk tetap bisa diputuskan dosen wali.{% else %}Periode dibuka mulai sekarang selama 14 hari. Mahasiswa dengan UKT lunas (atau cicilan termin 1 dibayar) bisa mengisi KRS.{% endif %}"
+        data-konfirmasi-tombol="{% if krs_terbuka %}Tutup periode{% else %}Buka periode{% endif %}">
+    {% csrf_token %}
+    <input type="hidden" name="semester" value="{{ sem_krs.pk }}">
+    <input type="hidden" name="aksi" value="{% if krs_terbuka %}tutup{% else %}buka{% endif %}">
+    <button class="tombol {% if not krs_terbuka %}tombol--utama{% endif %}" type="submit">{% if krs_terbuka %}Tutup periode{% else %}Buka periode 14 hari{% endif %}</button>
+  </form>
+  <p class="catatan-sql">Tanggal periode disimpan di <code>semester_akademik.krs_mulai/krs_selesai</code> dan dicek ulang oleh <code>sp_ajukan_krs</code> saat mahasiswa mengajukan.</p>
+</section>
+{% endif %}
+
+{% if user.peran == 'keuangan' %}
+<section class="kartu mb">
+  <h2>Catat pembayaran (simulasi bank)</h2>
+  <p class="small" style="margin-top:0">Tambah baris di Panel admin → <b>Pembayaran</b>. Trigger <code>trg_pembayaran_ai</code> otomatis mengubah tagihan atau termin cicilan menjadi Lunas, dan mahasiswa langsung bisa mengisi KRS (<code>fn_boleh_krs</code>).{% if sem_krs %} Tagihan {{ sem_krs }} yang belum lunas: <b>{{ tagihan_krs_belum|default:0 }}</b>.{% endif %}</p>
+  {% if user.is_staff %}<a class="tombol" href="{% url 'admin:keuangan_pembayaran_add' %}">Catat pembayaran</a>{% endif %}
+</section>
+{% endif %}
+
+<div class="kartu">
+  <h2>Kelola data</h2>
+  <p class="muted">Pengumuman, data master, tagihan, dan pembayaran dikelola lewat panel admin.</p>
+  {% if user.is_staff %}
+    <a class="tombol tombol--utama" href="{% url 'admin:index' %}">Buka panel admin</a>
+  {% else %}
+    <p class="small muted">Akun ini belum diberi akses panel admin. Hubungi Super Admin.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block judul %}Progres Studi{% endblock %}
+{% block konten %}
+{% include "administrasi/_hero.html" %}
+{% include "administrasi/_subnav.html" %}
+
+<section class="kartu mb">
+  <div class="kartu__judul"><h2>Progres menuju kelulusan</h2><span class="small muted">syarat lulus S1: {{ target }} SKS</span></div>
+  <div class="grid grid-4 mb">
+    <div class="kartu stat2">
+      <span class="ikon">{% include "partials/ikon/sks.svg" %}</span>
+      <div class="stat"><span class="stat__label">SKS<br>lulus</span><span class="stat__nilai">{{ sks_lulus }}</span><span class="small muted">{{ persen_lulus }}% dari {{ target }}</span></div>
+    </div>
+    <div class="kartu stat2">
+      <span class="ikon">{% include "partials/ikon/krs.svg" %}</span>
+      <div class="stat"><span class="stat__label">Sedang<br>diambil</span><span class="stat__nilai">{{ sks_ambil }}</span><span class="small muted">SKS semester ini</span></div>
+    </div>
+    <div class="kartu stat2">
+      <span class="ikon">{% include "partials/ikon/sem.svg" %}</span>
+      <div class="stat"><span class="stat__label">Sisa<br>SKS</span><span class="stat__nilai">{{ sisa }}</span><span class="small muted">setelah semester ini</span></div>
+    </div>
+    <div class="kartu stat2">
+      <span class="ikon">{% include "partials/ikon/ipk.svg" %}</span>
+      <div class="stat"><span class="stat__label">Perkiraan<br>lulus</span><span class="stat__nilai stat__nilai--teks">Semester {{ perkiraan }}</span><span class="small muted">jika {{ max_sks }} SKS/semester</span></div>
+    </div>
+  </div>
+  <div class="meter" role="img" aria-label="{{ sks_lulus }} SKS lulus dan {{ sks_ambil }} SKS sedang diambil dari {{ target }} SKS">
+    <i class="meter__lulus" style="width:{{ persen_lulus|stringformat:'s' }}%"></i>
+    <i class="meter__ambil" style="width:{{ persen_ambil|stringformat:'s' }}%"></i>
+  </div>
+  <div class="legenda">
+    <span><i style="background:var(--accent)"></i>Lulus {{ sks_lulus }} SKS</span>
+    <span><i style="background:var(--kuning)"></i>Sedang diambil {{ sks_ambil }} SKS</span>
+    <span><i style="background:var(--surface-2);border:1px solid var(--border)"></i>Sisa {{ sisa }} SKS</span>
+  </div>
+</section>
+
+{% if rantai %}
+  <section class="kartu mb">
+    <div class="kartu__judul"><h2>Rantai prasyarat</h2><span class="small muted">mata kuliah yang belum diambil</span></div>
+    <ul class="daftar">
+      {% for r in rantai %}
+        <li>
+          <b>{{ r.tujuan.nama }}</b>{% if r.semester %} <span class="small muted">· semester {{ r.semester }}</span>{% endif %}
+          <div class="rantai">
+            {% for l in r.langkah %}
+              <span class="lencana {% if l.status == 'LULUS' %}lencana--good{% elif l.status == 'DIAMBIL' %}lencana--aksen{% else %}lencana--critical{% endif %}"
+                    title="{% if l.status == 'LULUS' %}Sudah lulus{% elif l.status == 'DIAMBIL' %}Sedang diambil{% else %}Belum lulus{% endif %}">
+                {% if l.status == 'LULUS' %}✓{% elif l.status == 'DIAMBIL' %}◐{% else %}✗{% endif %} {{ l.nama }}</span>
+              <span class="rantai__panah" aria-hidden="true">→</span>
+            {% endfor %}
+            <span class="lencana">{{ r.tujuan.nama }}</span>
+          </div>
+          {% if r.menunggu %}<p class="small muted" style="margin:6px 0 0">Bisa diambil setelah prasyarat yang sedang berjalan lulus (minimal D).</p>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="catatan-sql">Rantai ditelusuri view <code>v_rantai_prasyarat</code> dengan <code>WITH RECURSIVE</code> dari tabel <code>prasyarat_mk</code>.</p>
+  </section>
+{% endif %}
+
+<div class="grid grid-2">
+  {% for nomor, daftar in paket %}
+    <section class="kartu">
+      <div class="kartu__judul"><h2>Semester {{ nomor }}</h2><span class="small muted">{{ daftar|length }} mata kuliah</span></div>
+      <div class="paket">
+        {% for m in daftar %}
+          <div class="mkrow">
+            <div>
+              <b>{{ m.mk_nama }}</b>
+              <div class="daftar__meta"><span class="lencana lencana--{{ m.jenis|lower }}">{{ m.jenis }}</span><span>{{ m.mk_kode }}</span><span>{{ m.sks }} SKS</span></div>
+            </div>
+            {% if m.status == 'LULUS' %}<span class="lencana {% if m.huruf == 'D' %}lencana--warning{% else %}lencana--good{% endif %}">Lulus · {{ m.huruf }}</span>
+            {% elif m.status == 'ULANG' %}<span class="lencana lencana--critical">Perlu diulang</span>
+            {% elif m.status == 'DIAMBIL' %}<span class="lencana lencana--aksen">Sedang diambil</span>
+            {% else %}<span class="lencana">Belum diambil</span>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endfor %}
+</div>
+<p class="small muted" style="margin-top:12px">Status dari view <code>v_progres_studi</code>. Nilai D tetap lulus tetapi boleh diulang untuk memperbaiki IPK.</p>
+{% endblock %}

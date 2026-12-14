@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block judul %}{% if baru %}Buka kelas baru{% else %}Ubah kelas{% endif %}{% endblock %}
+{% block konten %}
+<p class="small" style="margin:0 0 10px">
+  {% if baru %}<a href="{% url 'akademik:beranda' %}">← Kelas saya</a>
+  {% else %}<a href="{% url 'akademik:kelas' kelas.pk %}">← {{ kelas }}</a>{% endif %}
+</p>
+
+<section class="kartu" style="max-width:760px">
+  <div class="kartu__judul">
+    <h2>{% if baru %}Buka kelas baru{% else %}Ubah kelas {{ kelas }}{% endif %}</h2>
+  </div>
+  <p class="small muted" style="margin-top:0">
+    {% if baru %}
+      Anda otomatis tercatat sebagai <b>dosen koordinator</b> kelas ini. Kelas di semester KRS langsung muncul
+      di pilihan KRS mahasiswa; mahasiswa masuk ke kelas setelah KRS-nya disetujui dosen wali.
+    {% else %}
+      Peserta saat ini: <b>{{ jumlah_peserta }}</b> mahasiswa.
+    {% endif %}
+  </p>
+
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="galat-form">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="grid grid-2">
+      {% include "partials/field.html" with field=form.semester %}
+      {% include "partials/field.html" with field=form.kode_kelas %}
+    </div>
+    {% include "partials/field.html" with field=form.mata_kuliah %}
+    <div class="grid grid-3">
+      {% include "partials/field.html" with field=form.hari %}
+      {% include "partials/field.html" with field=form.jam_mulai %}
+      {% include "partials/field.html" with field=form.jam_selesai %}
+    </div>
+    <div class="grid grid-2">
+      {% include "partials/field.html" with field=form.ruang %}
+      {% include "partials/field.html" with field=form.kuota %}
+    </div>
+    <button class="tombol tombol--utama" type="submit">{% if baru %}Buka kelas{% else %}Simpan perubahan{% endif %}</button>
+  </form>
+</section>
+
+{% if not baru %}
+  <section class="kartu" style="max-width:760px;margin-top:16px">
+    <div class="kartu__judul"><h2>Hapus kelas</h2></div>
+    {% if jumlah_peserta %}
+      <p class="small muted" style="margin:0">Kelas ini tidak dapat dihapus karena sudah dipilih {{ jumlah_peserta }} mahasiswa di KRS.</p>
+    {% else %}
+      <p class="small muted" style="margin-top:0">Topik, materi, jadwal pertemuan, dan tugas ikut terhapus.</p>
+      <form method="post" action="{% url 'akademik:kelas_hapus' kelas.pk %}"
+            data-konfirmasi-judul="Hapus kelas {{ kelas }}?"
+            data-konfirmasi="Kelas beserta materi, pertemuan, dan tugasnya akan dihapus permanen."
+            data-konfirmasi-tombol="Hapus kelas">
+        {% csrf_token %}
+        <button class="tombol tombol--bahaya" type="submit">Hapus kelas</button>
+      </form>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

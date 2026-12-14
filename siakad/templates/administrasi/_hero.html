@@ -1,0 +1,17 @@
+<section class="hero hero--dalam">
+  {% include "partials/motif/batang.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">Administrasi</span>
+    <h1>Studi dan keuangan</h1>
+    <p>{% if semester %}{{ semester }} · {% endif %}{{ user.mahasiswa.nama }}</p>
+    {% if ringkasan %}
+      <div class="hero__angka">
+        <div><small>Semester</small><b>{{ ringkasan.semester_ke|default:"–" }}</b></div>
+        <div><small>IPK</small><b>{{ ringkasan.ipk|default:"–" }}</b></div>
+        <div><small>SKS lulus</small><b>{{ ringkasan.sks_lulus|default:0 }}</b></div>
+        <div><small>UKT</small><b>{% if registrasi.status_ukt == 'LUNAS' %}Lunas{% elif registrasi %}Belum{% else %}–{% endif %}</b></div>
+      </div>
+    {% endif %}
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block judul %}Home{% endblock %}
+{% block konten %}
+<section class="hero">
+  {% include "partials/motif/kurva.svg" %}
+  <div class="hero__isi">
+    <span class="hero__pra">{{ nav_salam }}</span>
+    <h1>{{ nav_nama }}</h1>
+    <p>{% if semester %}Semester aktif {{ semester }}{% else %}Belum ada semester aktif{% endif %}</p>
+    <div class="chips"><span class="lencana">Superadmin · pengelola SIAKAD</span></div>
+    <div class="hero__angka">
+      <div><small>Mahasiswa aktif</small><b>{{ jumlah_mahasiswa }}</b></div>
+      <div><small>Dosen aktif</small><b>{{ jumlah_dosen }}</b></div>
+      <div><small>Akun terkunci</small><b>{{ akun_terkunci }}</b></div>
+      <div><small>IP diblokir</small><b>{{ ip_diblokir }}</b></div>
+    </div>
+  </div>
+  {% include "partials/hero_wm.html" %}
+</section>
+
+<div class="grid grid-2 mb">
+  {# ---------- Periode KRS ---------- #}
+  <section class="kartu panel-admin">
+    <div class="kartu__judul">
+      <h2>Periode KRS</h2>
+      {% if sem_krs %}{% if krs_terbuka %}<span class="lencana lencana--good">Dibuka</span>{% else %}<span class="lencana">Ditutup</span>{% endif %}{% endif %}
+    </div>
+    {% if sem_krs %}
+      <p class="panel-admin__sub">{{ sem_krs }} ·
+        {% if sem_krs.krs_mulai %}{{ sem_krs.krs_mulai|date:"d M Y, H.i" }} – {{ sem_krs.krs_selesai|date:"d M Y, H.i" }} WIB{% else %}jadwal belum diatur{% endif %}</p>
+      <div class="ringkas-admin">
+        <div><small>Disetujui</small><b>{{ krs_disetujui|default:0 }}</b></div>
+        <div><small>Menunggu dosen wali</small><b>{{ krs_diajukan|default:0 }}</b></div>
+        <div><small>UKT belum lunas</small><b>{{ tagihan_krs_belum|default:0 }}</b></div>
+      </div>
+      <form class="panel-admin__aksi" method="post" action="{% url 'administrasi:periode_krs' %}"
+            data-konfirmasi-judul="{% if krs_terbuka %}Tutup periode KRS?{% else %}Buka periode KRS?{% endif %}"
+            data-konfirmasi="{% if krs_terbuka %}Mahasiswa tidak bisa lagi mengajukan KRS {{ sem_krs }}. Pengajuan yang sudah masuk tetap bisa diputuskan dosen wali.{% else %}Periode dibuka mulai sekarang selama 14 hari. Mahasiswa dengan UKT lunas bisa mengisi KRS.{% endif %}"
+            data-konfirmasi-tombol="{% if krs_terbuka %}Tutup periode{% else %}Buka periode{% endif %}">
+        {% csrf_token %}
+        <input type="hidden" name="semester" value="{{ sem_krs.pk }}">
+        <input type="hidden" name="aksi" value="{% if krs_terbuka %}tutup{% else %}buka{% endif %}">
+        <button class="tombol {% if not krs_terbuka %}tombol--utama{% endif %}" type="submit">{% if krs_terbuka %}Tutup periode{% else %}Buka periode 14 hari{% endif %}</button>
+      </form>
+    {% else %}
+      <p class="kosong">Belum ada semester berikutnya untuk pengisian KRS. Tambahkan lewat
+        <a href="{% url 'admin:master_semesterakademik_changelist' %}">Semester</a>.</p>
+    {% endif %}
+  </section>
+
+  {# ---------- Pembayaran UKT ---------- #}
+  <section class="kartu panel-admin">
+    <div class="kartu__judul"><h2>Pembayaran UKT</h2></div>
+    <p class="panel-admin__sub">Catat pembayaran; tagihan otomatis menjadi Lunas dan mahasiswa bisa mengisi KRS.</p>
+    <div class="ringkas-admin">
+      {% if sem_krs %}<div><small>Belum lunas · {{ sem_krs }}</small><b>{{ tagihan_krs_belum|default:0 }}</b></div>{% endif %}
+      {% if semester and semester.pk != sem_krs.pk %}<div><small>Belum lunas · {{ semester }}</small><b>{{ tagihan_belum_lunas|default:0 }}</b></div>{% endif %}
+      {% if not sem_krs and not semester %}<div><small>Belum lunas</small><b>0</b></div>{% endif %}
+    </div>
+    <div class="panel-admin__aksi chips">
+      <a class="tombol tombol--utama" href="{% url 'admin:keuangan_pembayaran_add' %}">Catat pembayaran</a>
+      <a class="tombol" href="{% url 'admin:keuangan_tagihanukt_changelist' %}?status__exact=BELUM">Tagihan belum lunas</a>
+    </div>
+  </section>
+</div>
+
+{# ---------- Kelola data ---------- #}
+<section class="kartu">
+  <div class="kartu__judul">
+    <h2>Kelola data</h2>
+    <a class="small" href="{% url 'admin:index' %}">Buka panel admin lengkap →</a>
+  </div>
+  <div class="ubin-admin">
+    <a href="{% url 'admin:master_mahasiswa_changelist' %}"><span class="ikon">{% include "partials/ikon/orang.svg" %}</span>
+      <span><b>Mahasiswa</b><small>{{ jumlah_mahasiswa }} aktif</small></span></a>
+    <a href="{% url 'admin:master_dosen_changelist' %}"><span class="ikon">{% include "partials/ikon/akad.svg" %}</span>
+      <span><b>Dosen</b><small>{{ jumlah_dosen }} aktif</small></span></a>
+    <a href="{% url 'admin:master_matakuliah_changelist' %}"><span class="ikon">{% include "partials/ikon/sks.svg" %}</span>
+      <span><b>Kurikulum</b><small>Mata kuliah &amp; prasyarat</small></span></a>
+    <a href="{% url 'admin:master_kelas_changelist' %}"><span class="ikon">{% include "partials/ikon/krs.svg" %}</span>
+      <span><b>Kelas</b><small>Jadwal, ruang, pengampu</small></span></a>
+    <a href="{% url 'admin:master_semesterakademik_changelist' %}"><span class="ikon">{% include "partials/ikon/sem.svg" %}</span>
+      <span><b>Semester</b><small>Semester aktif &amp; jadwal KRS</small></span></a>
+    <a href="{% url 'admin:pengumuman_pengumuman_changelist' %}"><span class="ikon">{% include "partials/ikon/umum.svg" %}</span>
+      <span><b>Pengumuman</b><small>Tulis, sematkan, lampiran</small></span></a>
+    <a href="{% url 'admin:akun_akun_changelist' %}"><span class="ikon">{% include "partials/ikon/panel.svg" %}</span>
+      <span><b>Akun</b><small>Reset password, buka kunci</small></span></a>
+    <a href="{% url 'admin:core_auditlog_changelist' %}"><span class="ikon">{% include "partials/ikon/adm.svg" %}</span>
+      <span><b>Audit log</b><small>Riwayat perubahan nilai, KRS</small></span></a>
+  </div>
+</section>
+{% endblock %}

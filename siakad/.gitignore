@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+media/
+staticfiles/
+*.sqlite3
+.idea/
+.vscode/
+
+# daftar password awal (teks biasa) dari: python manage.py password_akun
+akun_password.csv

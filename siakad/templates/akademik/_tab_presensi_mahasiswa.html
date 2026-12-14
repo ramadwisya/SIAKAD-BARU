@@ -1,0 +1,42 @@
+<div class="kartu__judul">
+  <h2>Kehadiran saya</h2>
+  {% if rekap_saya %}
+    {% if rekap_saya.layak_ujian %}<span class="lencana lencana--good">✓ Memenuhi syarat ujian</span>
+    {% else %}<span class="lencana lencana--critical">✗ Di bawah 80%</span>{% endif %}
+  {% endif %}
+</div>
+{% if rekap_saya %}
+  <p class="small" style="margin-top:0">
+    Hadir <b>{{ rekap_saya.hadir_total }} dari {{ rekap_saya.pertemuan_selesai }}</b> pertemuan yang sudah berlangsung
+    (<b>{{ rekap_saya.persen_hadir|floatformat:"-1" }}%</b>): {{ rekap_saya.hadir }} hadir, {{ rekap_saya.izin }} izin,
+    {{ rekap_saya.sakit }} sakit, {{ rekap_saya.alpa }} alpa.
+  </p>
+{% endif %}
+
+<div class="pert" role="list" aria-label="Status presensi per pertemuan">
+  {% for g in grid %}
+    <span role="listitem" class="{{ g.status }}" title="Pertemuan {{ g.p.pertemuan_ke }} · {{ g.p.tanggal|date:'d M Y' }}{% if g.p.topik %} · {{ g.p.topik }}{% endif %}">
+      <b>{{ g.status|default:"–" }}</b>P{{ g.p.pertemuan_ke }}
+    </span>
+  {% endfor %}
+</div>
+<p class="small muted" style="margin-top:10px">H hadir · I izin · S sakit · A alpa · – belum berlangsung. Presensi dicatat dosen per pertemuan. Izin dan sakit dihitung hadir.</p>
+
+<details>
+  <summary class="small">Lihat detail per pertemuan</summary>
+  <div class="tabel-wrap">
+    <table class="tabel">
+      <thead><tr><th>Pertemuan</th><th>Tanggal</th><th>Topik</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for g in grid %}
+          <tr>
+            <td>{{ g.p.pertemuan_ke }}</td>
+            <td>{{ g.p.tanggal|date:"D, d M Y" }}</td>
+            <td>{{ g.p.topik|default:"–" }}</td>
+            <td>{% if g.status == "H" %}Hadir{% elif g.status == "I" %}Izin{% elif g.status == "S" %}Sakit{% elif g.status == "A" %}Alpa{% else %}<span class="muted">belum berlangsung</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>

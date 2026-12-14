@@ -1,0 +1,27 @@
+{% extends "administrasi/_cetak_dasar.html" %}
+{% block judul %}KHS {{ mhs.npm }} {{ label }}{% endblock %}
+{% block kembali %}{% url 'administrasi:hasil_studi' %}{% endblock %}
+{% block isi %}
+<h2>Kartu Hasil Studi</h2>
+<table class="identitas">
+  <tr><td>Nama</td><td>: <b>{{ mhs.nama }}</b></td></tr>
+  <tr><td>NPM</td><td>: {{ mhs.npm }}</td></tr>
+  <tr><td>Program studi</td><td>: {{ mhs.prodi }}</td></tr>
+  <tr><td>Semester</td><td>: {{ label }} · {{ s.tahun_ajaran }}{% if s.semester_ke %} · semester ke-{{ s.semester_ke }}{% endif %}</td></tr>
+</table>
+<table class="data">
+  <thead><tr><th class="c">No</th><th>Kode</th><th>Mata kuliah</th><th class="n">SKS</th><th class="n">Nilai</th><th class="c">Huruf</th><th class="n">Bobot</th><th class="n">Mutu</th></tr></thead>
+  <tbody>
+    {% for m in s.mk %}
+      <tr><td class="c">{{ forloop.counter }}</td><td>{{ m.mk_kode }}</td><td>{{ m.mk_nama }}</td><td class="n">{{ m.sks }}</td><td class="n">{{ m.nilai_angka|default_if_none:"–" }}</td><td class="c">{{ m.huruf|default:"–" }}</td><td class="n">{{ m.bobot|default_if_none:"–" }}</td><td class="n">{{ m.mutu|default_if_none:"–" }}</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr><th colspan="3">Jumlah</th><th class="n">{{ s.sks }}</th><th colspan="3"></th><th class="n">{% if s.lengkap %}{{ s.mutu }}{% else %}–{% endif %}</th></tr>
+    <tr><th colspan="7">Indeks Prestasi Semester (IPS)</th><th class="n">{{ s.ips|default:"–" }}</th></tr>
+    <tr><th colspan="7">IPK sampai semester ini</th><th class="n">{{ s.ipk|default:"–" }}</th></tr>
+  </tfoot>
+</table>
+<p style="font-size:9.5pt;margin-top:8px">Tren IPS dibanding semester sebelumnya: <b>{{ s.panah }} {{ s.label }}</b>{% if s.perubahan is not None and s.label_kode != 'AWAL' %} ({% if s.perubahan > 0 %}+{% endif %}{{ s.perubahan }}){% endif %}.{% if not s.lengkap %} Nilai semester ini belum final (belum dikunci dosen).{% endif %}</p>
+{% include "partials/skala_nilai.html" with skala=skala ringkas=True %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block judul %}Akses ditolak{% endblock %}
+{% block konten %}
+<div class="kartu form-kartu">
+  <h1>Akses ditolak</h1>
+  <p class="muted">Halaman ini tidak tersedia untuk peran akun kamu.</p>
+  <a class="tombol" href="{% url 'core:home' %}">Kembali ke Home</a>
+</div>
+{% endblock %}

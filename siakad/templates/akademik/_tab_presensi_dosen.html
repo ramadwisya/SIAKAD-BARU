@@ -1,0 +1,61 @@
+<nav class="pilih-pertemuan" aria-label="Pilih pertemuan">
+  {% for p in pertemuan %}
+    <a href="?p={{ p.pertemuan_ke }}"
+       class="{% if p.status == 'SELESAI' %}selesai{% elif p.tanggal > hari_ini %}nanti{% endif %}{% if p.pk == pt.pk %} aktif{% endif %}"
+       title="{{ p.tanggal|date:'l, d F Y' }}{% if p.status == 'SELESAI' %} · sudah dicatat{% endif %}"
+       {% if p.pk == pt.pk %}aria-current="true"{% endif %}>
+      <b>P{{ p.pertemuan_ke }}</b><small>{{ p.tanggal|date:"d/m" }}</small>
+    </a>
+  {% endfor %}
+</nav>
+
+<div class="kartu__judul">
+  <h2>Pertemuan {{ pt.pertemuan_ke }}</h2>
+  {% if pt.status == "SELESAI" %}<span class="lencana lencana--good">Sudah dicatat</span>
+  {% elif boleh_isi %}<span class="lencana lencana--warning">Belum dicatat</span>
+  {% else %}<span class="lencana">Dijadwalkan</span>{% endif %}
+</div>
+<p class="small muted" style="margin-top:0">{{ pt.tanggal|date:"l, d F Y" }} · {{ kelas.jam_mulai|time:"H.i" }}–{{ kelas.jam_selesai|time:"H.i" }}{% if pt.dicatat_oleh %} · dicatat {{ pt.dicatat_oleh.nama_lengkap }}, {{ pt.diperbarui_at|date:"d M Y H.i" }}{% endif %}</p>
+
+{% if not boleh_isi %}
+  <p class="kosong">Presensi pertemuan ini bisa diisi mulai {{ pt.tanggal|date:"d F Y" }}.</p>
+{% elif not peserta %}
+  <p class="kosong">Belum ada peserta. Peserta muncul setelah KRS mahasiswa disetujui dosen wali.</p>
+{% else %}
+  {% if pt.status != "SELESAI" %}
+    <div class="pesan pesan--info">Belum dicatat. Semua peserta diusulkan <b>Hadir</b>. Ubah yang tidak hadir, lalu simpan.</div>
+  {% endif %}
+  <form method="post" action="{% url 'akademik:presensi_simpan' kelas.pk pt.pertemuan_ke %}" id="form-presensi">
+    {% csrf_token %}
+    <div class="field">
+      <label for="topik-pertemuan">Topik pertemuan</label>
+      <input id="topik-pertemuan" name="topik" maxlength="200" value="{{ pt.topik }}" placeholder="mis. Transaksi dan isolation level">
+    </div>
+    <div class="chips">
+      <button type="button" class="tombol tombol--kecil" data-semua="H">Tandai semua Hadir</button>
+    </div>
+    <div class="tabel-wrap">
+      <table class="tabel">
+        <thead><tr><th class="angka">No</th><th>NPM</th><th>Nama</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for p in peserta %}
+            <tr>
+              <td class="angka">{{ forloop.counter }}</td>
+              <td>{{ p.npm }}</td>
+              <td>{{ p.nama }}{% if pt.status == "SELESAI" and not p.tercatat %} <span class="lencana lencana--warning" title="Peserta ini belum punya catatan di pertemuan ini">baru</span>{% endif %}</td>
+              <td>
+                <div class="radio" role="radiogroup" aria-label="Status {{ p.nama }}">
+                  {% for nilai, label in pilihan_status %}
+                    <label title="{{ label }}"><input type="radio" name="status_{{ p.mahasiswa_id }}" value="{{ nilai }}"{% if p.status == nilai %} checked{% endif %} required><span>{{ nilai }}</span></label>
+                  {% endfor %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">H hadir · I izin · S sakit · A alpa. Izin dan sakit dihitung hadir untuk syarat ETS/EAS (minimal 80%). Perubahan setelah disimpan tercatat di audit log.</p>
+    <button class="tombol tombol--utama" type="submit">Simpan presensi pertemuan {{ pt.pertemuan_ke }}</button>
+  </form>
+{% endif %}

@@ -1,0 +1,54 @@
+<details class="kelola mb"{% if buka_form_tugas %} open{% endif %}>
+  <summary>Buat tugas baru</summary>
+  <form method="post" enctype="multipart/form-data" action="{% url 'akademik:tugas_tambah' kelas.pk %}" style="margin-top:12px">
+    {% csrf_token %}
+    {% if form_tugas.non_field_errors %}<div class="galat-form">{{ form_tugas.non_field_errors|join:" " }}</div>{% endif %}
+    {% include "partials/field.html" with field=form_tugas.judul %}
+    {% include "partials/field.html" with field=form_tugas.deskripsi %}
+    <div class="grid grid-2">
+      {% include "partials/field.html" with field=form_tugas.tenggat %}
+      {% include "partials/field.html" with field=form_tugas.lampiran %}
+    </div>
+    <div class="field field--centang">
+      {{ form_tugas.terima_terlambat }} <label for="{{ form_tugas.terima_terlambat.id_for_label }}">{{ form_tugas.terima_terlambat.label }}</label>
+    </div>
+    <button class="tombol tombol--utama" type="submit">Terbitkan tugas</button>
+    <p class="small muted" style="margin:8px 0 0">Saat diterbitkan, semua peserta mendapat notifikasi dan email. Yang belum mengumpulkan diingatkan lagi 7 hari, 3 hari, 24 jam, dan 3 jam sebelum tenggat.</p>
+  </form>
+</details>
+
+<div class="kartu__judul">
+  <h2>Tugas kelas ini</h2>
+  {% if daftar_tugas %}
+    <form method="post" action="{% url 'akademik:tugas_rekap' kelas.pk %}"
+          data-konfirmasi-judul="Rekap nilai tugas?"
+          data-konfirmasi="Rata-rata nilai semua tugas yang sudah lewat tenggat akan disimpan sebagai komponen Tugas (30%). Tugas yang tidak dikumpulkan dihitung 0. Rekap bisa diulang kapan saja selama nilai belum dikunci."
+          data-konfirmasi-tombol="Rekap sekarang">
+      {% csrf_token %}
+      <button class="tombol tombol--kecil" type="submit">Rekap ke nilai Tugas</button>
+    </form>
+  {% endif %}
+</div>
+{% if daftar_tugas %}
+  <div class="tabel-wrap">
+    <table class="tabel">
+      <thead><tr><th>Tugas</th><th>Tenggat</th><th class="angka">Terkumpul</th><th class="angka">Terlambat</th><th class="angka">Dinilai</th></tr></thead>
+      <tbody>
+        {% for t in daftar_tugas %}
+          <tr>
+            <td><a href="{% url 'akademik:tugas_detail' t.pk %}">{{ t.judul }}</a>
+              {% if t.terima_terlambat %}<div class="small muted">Terlambat diterima</div>{% endif %}</td>
+            <td style="white-space:nowrap">{{ t.tenggat|date:"D, d M Y H.i" }}
+              {% if t.tenggat > sekarang %}<div><span class="lencana lencana--aksen">Berjalan</span></div>{% endif %}</td>
+            <td class="angka">{{ t.n_kumpul }}/{{ jumlah_peserta }}</td>
+            <td class="angka">{{ t.n_terlambat }}</td>
+            <td class="angka">{% if t.n_kumpul and t.n_dinilai < t.n_kumpul %}<span class="lencana lencana--warning">{{ t.n_dinilai }}/{{ t.n_kumpul }}</span>{% else %}{{ t.n_dinilai }}/{{ t.n_kumpul }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="kosong">Belum ada tugas. Buat tugas pertama lewat formulir di atas.</p>
+{% endif %}
+<p class="catatan-sql">Notifikasi: trigger <code>trg_tugas_ai</code> → <code>sp_notifikasi_tugas</code>. Pengingat: event <code>ev_pengingat_tugas</code> (tiap 15 menit) → <code>sp_kirim_pengingat_tugas</code>. Rekap: <code>sp_rekap_nilai_tugas</code>.</p>

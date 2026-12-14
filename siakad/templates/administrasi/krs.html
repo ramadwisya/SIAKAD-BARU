@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block judul %}KRS{% endblock %}
+{% block konten %}
+{% include "administrasi/_hero.html" %}
+{% include "administrasi/_subnav.html" %}
+
+{% if sem_krs %}
+<section class="kartu mb" id="krs-baru">
+  <div class="kartu__judul">
+    <h2>KRS {{ sem_krs }}</h2>
+    {% if krs_baru.status == 'DISETUJUI' %}<span class="lencana lencana--good">Disetujui dosen wali</span>
+    {% elif krs_baru.status == 'DIAJUKAN' %}<span class="lencana lencana--warning">Menunggu dosen wali</span>
+    {% elif krs_baru.status == 'REVISI' %}<span class="lencana lencana--critical">Perlu revisi</span>
+    {% else %}<span class="lencana">Belum diajukan</span>{% endif %}
+  </div>
+
+  {% if not terbuka and not krs_baru %}
+    <div class="pesan pesan--info">
+      {% if sem_krs.krs_mulai %}Periode pengisian KRS {{ sem_krs }}: {{ sem_krs.krs_mulai|date:"d M Y" }} – {{ sem_krs.krs_selesai|date:"d M Y" }}.{% else %}Jadwal pengisian KRS {{ sem_krs }} belum diumumkan.{% endif %}
+      Periode dibuka oleh Admin Prodi.
+    </div>
+  {% elif not boleh_ukt and not krs_baru %}
+    <div class="pesan pesan--warning">
+      UKT {{ sem_krs }} belum lunas, jadi KRS belum bisa diisi.
+      <a href="{% url 'administrasi:keuangan' %}">Lihat tagihan</a>.
+    </div>
+  {% endif %}
+
+  {% if krs_baru.status == 'REVISI' and krs_baru.catatan %}
+    <div class="pesan pesan--warning"><b>Catatan dosen wali:</b> {{ krs_baru.catatan }}</div>
+  {% endif %}
+
+  {% if bisa_isi %}
+    <form method="post" action="{% url 'administrasi:krs_ajukan' %}" id="form-krs" data-max-sks="{{ max_sks }}"
+          data-konfirmasi-judul="Ajukan KRS ke dosen wali?"
+          data-konfirmasi="Setelah diajukan, KRS menunggu persetujuan dosen wali. Kamu masih bisa menarik pengajuan selama belum diputuskan."
+          data-konfirmasi-tombol="Ajukan">
+      {% csrf_token %}
+      <p class="small muted" style="margin-top:0">Kelas paket semester {{ paket_saran }} sudah dicentang sebagai saran. Kelas yang prasyaratnya belum lulus atau kuotanya penuh tidak bisa dipilih.</p>
+      <div class="tabel-wrap">
+        <table class="tabel tabel--krs">
+          <thead><tr><th><span class="visually-hidden">Pilih</span></th><th>Mata kuliah</th><th>Kelas</th><th>Jadwal</th><th class="angka">SKS</th><th class="angka">Kuota</th><th>Keterangan</th></tr></thead>
+          <tbody>
+            {% for b in tawaran %}
+              <tr data-baris-krs>
+                <td><input type="checkbox" name="kelas" value="{{ b.kelas_id }}" id="kelas-{{ b.kelas_id }}"
+                           data-sks="{{ b.sks }}" data-hari="{{ b.hari }}" data-mulai="{{ b.menit_mulai }}" data-selesai="{{ b.menit_selesai }}"
+                           data-mk="{{ b.mk_kode }}" data-nama="{{ b.mk_nama }}"
+                           {% if b.dipilih %}checked{% endif %} {% if not b.bisa %}disabled{% endif %}></td>
+                <td><label for="kelas-{{ b.kelas_id }}"><b>{{ b.mk_nama }}</b></label>
+                  <div class="daftar__meta"><span>{{ b.mk_kode }}</span><span class="lencana lencana--{{ b.jenis|lower }}">{{ b.jenis }}</span><span>Paket {{ b.semester_paket }}</span></div></td>
+                <td>{{ b.kode_kelas }}{% if b.ruang %}<div class="small muted">{{ b.ruang }}</div>{% endif %}</td>
+                <td style="white-space:nowrap">{{ b.jadwal }}</td>
+                <td class="angka">{{ b.sks }}</td>
+                <td class="angka">{{ b.terisi }}/{{ b.kuota }}</td>
+                <td data-ket>
+                  {% if not b.prasyarat_ok %}<span class="lencana lencana--critical">Prasyarat belum lulus</span><div class="small muted">{{ b.prasyarat }}</div>
+                  {% elif b.penuh %}<span class="lencana lencana--critical">Kuota penuh</span>{% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="kosong">Belum ada kelas yang dibuka untuk semester ini.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="krs-bawah">
+        <div><b id="krs-total">0</b> / {{ max_sks }} SKS dipilih <span id="krs-galat" class="lencana lencana--critical" hidden></span></div>
+        <button class="tombol tombol--utama" type="submit" id="krs-kirim">Ajukan ke dosen wali</button>
+      </div>
+      <p class="catatan-sql">Pemeriksaan di layar hanya membantu. Saat diajukan, <code>sp_ajukan_krs</code> mengulang semua aturan di database dalam satu transaksi: periode, status mahasiswa, UKT (<code>fn_boleh_krs</code>), batas {{ max_sks }} SKS, kelas ganda, bentrok jadwal, prasyarat (<code>fn_prasyarat_lulus</code>), dan kuota (baris kelas dikunci <code>FOR UPDATE</code>).</p>
+    </form>
+  {% elif detail_baru %}
+    {% include "administrasi/_tabel_krs.html" with detail=detail_baru krs=krs_baru %}
+    <div class="chips" style="margin-top:12px">
+      {% if krs_baru.status == 'DISETUJUI' %}
+        <a class="tombol tombol--utama" href="{% url 'administrasi:krs_cetak' krs_baru.pk %}" target="_blank" rel="noopener">Cetak KRS</a>
+      {% elif krs_baru.status == 'DIAJUKAN' %}
+        <form method="post" action="{% url 'administrasi:krs_tarik' krs_baru.pk %}"
+              data-konfirmasi-judul="Tarik pengajuan KRS?" data-konfirmasi="KRS kembali menjadi draf agar kelasnya bisa diubah, lalu diajukan lagi." data-konfirmasi-tombol="Tarik pengajuan">
+          {% csrf_token %}<button class="tombol" type="submit">Tarik pengajuan</button>
+        </form>
+        <span class="small muted">Diajukan {{ krs_baru.diajukan_at|date:"d M Y, H.i" }}. Dosen wali: {{ mhs.dosen_wali.nama_lengkap }}.</span>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="kartu">
+  <div class="kartu__judul">
+    <h2>KRS {{ semester|default:"semester aktif" }}</h2>
+    {% if krs_aktif.status == 'DISETUJUI' %}<span class="lencana lencana--good">Disetujui</span>{% elif krs_aktif %}<span class="lencana">{{ krs_aktif.get_status_display }}</span>{% endif %}
+  </div>
+  {% if detail_aktif %}
+    {% include "administrasi/_tabel_krs.html" with detail=detail_aktif krs=krs_aktif %}
+    {% if krs_aktif.status == 'DISETUJUI' %}<a class="tombol" style="margin-top:12px" href="{% url 'administrasi:krs_cetak' krs_aktif.pk %}" target="_blank" rel="noopener">Cetak KRS</a>{% endif %}
+  {% else %}
+    <p class="kosong">Tidak ada KRS di semester aktif{% if registrasi.status_ukt != 'LUNAS' %} (UKT belum lunas){% endif %}.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block skrip %}
+<script>
+  // Bantuan di layar: total SKS dan bentrok jadwal. Aturan sebenarnya tetap di sp_ajukan_krs.
+  (function () {
+    var form = document.getElementById("form-krs");
+    if (!form) return;
+    var maks = parseInt(form.dataset.maxSks, 10);
+    var kotak = Array.prototype.slice.call(form.querySelectorAll('input[name="kelas"]'));
+    var total = document.getElementById("krs-total"), galat = document.getElementById("krs-galat");
+    var kirim = document.getElementById("krs-kirim");
+    function periksa() {
+      var dipilih = kotak.filter(function (k) { return k.checked; });
+      var sks = dipilih.reduce(function (s, k) { return s + parseInt(k.dataset.sks, 10); }, 0);
+      var pesan = "";
+      kotak.forEach(function (k) { k.closest("tr").classList.remove("bentrok"); });
+      for (var i = 0; i < dipilih.length; i++) {
+        for (var j = i + 1; j < dipilih.length; j++) {
+          var a = dipilih[i].dataset, b = dipilih[j].dataset;
+          if (a.mk === b.mk) { pesan = pesan || "Mata kuliah ganda: " + a.nama; }
+          if (a.hari === b.hari && +a.mulai < +b.selesai && +b.mulai < +a.selesai) {
+            pesan = pesan || "Bentrok: " + a.nama + " dan " + b.nama;
+            dipilih[i].closest("tr").classList.add("bentrok");
+            dipilih[j].closest("tr").classList.add("bentrok");
+          }
+        }
+      }
+      if (sks > maks) pesan = pesan || "Melebihi " + maks + " SKS";
+      if (!dipilih.length) pesan = pesan || "Belum ada kelas dipilih";
+      total.textContent = sks;
+      total.classList.toggle("turun", sks > maks);
+      galat.textContent = pesan;
+      galat.hidden = !pesan;
+      kirim.disabled = !!pesan;
+    }
+    kotak.forEach(function (k) { k.addEventListener("change", periksa); });
+    periksa();
+  })();
+</script>
+{% endblock %}

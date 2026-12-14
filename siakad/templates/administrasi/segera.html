@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block judul %}{{ label }}{% endblock %}
+{% block konten %}
+{% include "administrasi/_hero.html" %}
+{% include "administrasi/_subnav.html" %}
+<div class="kartu">
+  <h2>{{ label }}</h2>
+  <p class="kosong">Fitur ini sedang dibangun dan akan aktif di fase berikutnya.</p>
+</div>
+{% endblock %}

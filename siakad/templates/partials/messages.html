@@ -1,0 +1,13 @@
+{# Pesan sistem (django.contrib.messages) tampil sebagai toast. Sukses/info hilang sendiri setelah 5 detik; galat tetap sampai ditutup. #}
+<div class="toast-wadah" id="toast-wadah" aria-live="polite">
+  {% for m in messages %}
+    {% with tag=m.tags|default:"info" %}
+      <div class="toast toast--{{ tag }}" role="{% if 'error' in tag %}alert{% else %}status{% endif %}" data-durasi="{% if 'error' in tag %}0{% else %}5000{% endif %}">
+        <span class="toast__ikon" aria-hidden="true">{% if 'success' in tag %}✓{% elif 'error' in tag or 'warning' in tag %}!{% else %}i{% endif %}</span>
+        <div>{{ m }}</div>
+        <button class="toast__tutup" type="button" aria-label="Tutup pesan">×</button>
+        {% if 'error' not in tag %}<span class="toast__waktu" aria-hidden="true"></span>{% endif %}
+      </div>
+    {% endwith %}
+  {% endfor %}
+</div>

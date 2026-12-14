@@ -1,0 +1,32 @@
+{% load siakad_tags %}{% comment %}Deadline Tracker. Parameter: tracker (dict dari tugas.deadline_tracker), judul (opsional).{% endcomment %}
+<section class="kartu">
+  <div class="kartu__judul">
+    <h2>{{ judul|default:"Deadline Tracker" }}</h2>
+    <span class="small muted">{{ tracker.jumlah }} menunggu · urut dari yang terdekat</span>
+  </div>
+  {% if tracker.item %}
+    <div>
+      {% for t in tracker.item %}
+        <a class="dl dl--tautan" href="{% url 'akademik:tugas_detail' t.tugas_id %}">
+          <span class="dl__dot {{ t.urgensi }}" aria-hidden="true"></span>
+          <span class="dl__isi">
+            <span class="daftar__meta"><span class="lencana lencana--{{ t.mk_jenis|lower }}">{{ t.mk_jenis }}</span><span><span class="mkdot" style="background:{{ t.mk_kode|warna_mk }}"></span> {{ t.mk_nama }}</span><span>· Tugas</span></span>
+            <span class="dl__judul">{{ t.judul }}</span>
+          </span>
+          <span class="dl__sisa {% if t.urgensi == 'critical' %}turun{% endif %}">{{ t.sisa }}<br>
+            <span class="small muted" style="font-weight:400">{{ t.tenggat|date:"D, d M H.i" }}</span></span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="kosong">Semua tugas sudah dikumpulkan. Mantap!</p>
+  {% endif %}
+  {% if tracker.terlewat %}<p class="small" style="margin:8px 0 0"><span class="lencana lencana--critical">{{ tracker.terlewat }} tugas</span> lewat tenggat tanpa pengumpulan.</p>{% endif %}
+  {% if legenda %}
+    <ul class="dl-legenda small muted">
+      <li><span class="dl__dot critical" aria-hidden="true"></span>kurang dari 24 jam, atau sudah lewat</li>
+      <li><span class="dl__dot warning" aria-hidden="true"></span>kurang dari 3 hari</li>
+      <li><span class="dl__dot" aria-hidden="true"></span>lebih dari 3 hari</li>
+    </ul>
+  {% endif %}
+</section>

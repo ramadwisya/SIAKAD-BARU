@@ -1,0 +1,24 @@
+{% extends "administrasi/_cetak_dasar.html" %}
+{% block judul %}Bukti registrasi {{ mhs.npm }}{% endblock %}
+{% block kembali %}{% url 'administrasi:keuangan' %}{% endblock %}
+{% block isi %}
+<h2>Bukti Registrasi Semester</h2>
+<table class="identitas">
+  <tr><td>Nama</td><td>: <b>{{ mhs.nama }}</b></td></tr>
+  <tr><td>NPM</td><td>: {{ mhs.npm }}</td></tr>
+  <tr><td>Program studi</td><td>: {{ mhs.prodi }}</td></tr>
+  <tr><td>Semester</td><td>: {{ data.t.semester }}</td></tr>
+  <tr><td>Status UKT</td><td>: <span class="status status--ok">Lunas {{ data.t.lunas_at|date:"d M Y" }}</span></td></tr>
+  <tr><td>Status KRS</td><td>: <span class="status status--ok">Disetujui{% if krs %} ({{ krs.total_sks }} SKS){% endif %}</span></td></tr>
+</table>
+<table class="data">
+  <thead><tr><th>Tanggal bayar</th><th>Bank</th><th>No. referensi</th><th class="n">Jumlah</th></tr></thead>
+  <tbody>
+    {% for p in data.pembayaran %}
+      <tr><td>{{ p.dibayar_at|date:"d M Y, H.i" }}</td><td>{{ p.bank }}</td><td>{{ p.no_referensi }}</td><td class="n">Rp{{ p.jumlah|floatformat:"0g" }}</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="3">Nominal UKT</th><th class="n">Rp{{ data.t.nominal|floatformat:"0g" }}</th></tr></tfoot>
+</table>
+<p style="font-size:9.5pt;margin-top:8px">Syarat cetak (BR-21): UKT lunas dan KRS disetujui dosen wali, dicek oleh view <code>v_status_registrasi</code>.</p>
+{% endblock %}

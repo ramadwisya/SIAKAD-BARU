@@ -1,11 +1,12 @@
 """Paket konfigurasi SIAKAD.
 
-Driver MySQL utama adalah mysqlclient. Bila mysqlclient gagal dipasang (biasanya di Windows),
-PyMySQL dipakai sebagai cadangan secara otomatis.
+Driver MySQL yang dipakai adalah PyMySQL (murni Python), sehingga tidak perlu compiler
+atau header MySQL saat build — penting untuk Vercel. Bila mysqlclient sudah terpasang
+di komputer lokal, mysqlclient tetap dipakai lebih dulu.
 """
 try:
     import MySQLdb  # noqa: F401  (mysqlclient)
-except ImportError:  # pragma: no cover - hanya jalur cadangan
+except ImportError:  # pragma: no cover - jalur yang dipakai di Vercel
     try:
         import pymysql
 

@@ -1,9 +1,14 @@
-# Python 3.13 / 3.14 · MySQL 8.0 / 8.4 LTS
+# Python 3.13 / 3.14 + MySQL 8.0 / 8.4 LTS
 # Tetap di Django 5.2 LTS: Django 6.x tidak lagi mendukung MySQL 8.0.
 Django>=5.2,<5.3
-mysqlclient>=2.2.1
+
+# Driver MySQL murni Python. mysqlclient tidak dicantumkan karena butuh header/library
+# MySQL saat build dan gagal di Vercel (pkg-config: mysqlclient/mariadb tidak ditemukan).
+# PyMySQL dipasang sebagai MySQLdb lewat config/__init__.py.
+PyMySQL>=1.1
+
 Faker>=30.0
 
-# Cadangan otomatis bila mysqlclient tidak bisa dimuat di Windows (gagal dipasang, atau DLL-nya
-# diblokir Smart App Control / "Application Control policy"). PyMySQL murni Python, tanpa DLL.
-PyMySQL>=1.1
+# Opsional: simpan unggahan (media) ke S3/R2/Supabase Storage saat deploy serverless.
+# Aktif hanya bila AWS_STORAGE_BUCKET_NAME diisi.
+django-storages[s3]>=1.14

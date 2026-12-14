@@ -60,8 +60,8 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 - Muncul *"running scripts is disabled"*: jalankan `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, lalu aktivasi lagi.
-- `mysqlclient` gagal terpasang: jalankan `pip install PyMySQL` (otomatis dipakai sebagai cadangan).
-- `DLL load failed while importing _mysql: An Application Control policy has blocked this file`: Windows (Smart App Control) memblokir DLL mysqlclient. Jalankan `pip install PyMySQL`; proyek otomatis beralih ke PyMySQL. Jangan mematikan Smart App Control, karena fitur itu tidak bisa dinyalakan lagi tanpa instal ulang Windows.
+- Driver MySQL yang dipakai sekarang adalah **PyMySQL** (sudah ada di `requirements.txt`), jadi tidak perlu compiler/header MySQL. `mysqlclient` tidak lagi diwajibkan — ini yang membuat build Vercel tidak gagal.
+- `DLL load failed while importing _mysql: An Application Control policy has blocked this file`: hanya muncul jika kamu memasang `mysqlclient` secara manual di Windows. PyMySQL tidak memakai DLL, jadi tidak terkena masalah ini. Jangan mematikan Smart App Control.
 
 ### 3.2 Buat database (MySQL Workbench atau MySQL Command Line Client, login sebagai root)
 ```sql
@@ -447,3 +447,81 @@ UPDATE krs SET status = 'DISETUJUI' WHERE status = 'DRAFT' LIMIT 1;
 | `Database sudah berisi data` saat `seed_data` | Pakai `python manage.py seed_data --hapus` |
 | Tampilan berantakan tanpa warna | Pastikan `DJANGO_DEBUG=1` di `.env` (file CSS hanya dilayani otomatis saat debug) |
 | Ingin mulai dari nol | `DROP DATABASE siakad;` lalu ulangi langkah 3.2 dan 3.4 |
+| Build Vercel gagal: `Failed to build mysqlclient` / `pkg-config --exists mysqlclient` | Sudah diperbaiki: `mysqlclient` dihapus dari `requirements.txt`, diganti `PyMySQL`. Push perubahan lalu redeploy (pakai **Clear cache** bila build masih memakai cache lama) |
+
+---
+
+## 10. Deploy ke Vercel
+
+Vercel mendeteksi `siakad/manage.py` dan `WSGI_APPLICATION` secara otomatis. File konfigurasi
+yang diperlukan sudah disiapkan di repo: `vercel.json`, `.python-version`, dan `requirements.txt`.
+
+### 10.1 Yang wajib disiapkan
+
+1. **Database MySQL terkelola** (Vercel tidak menyediakan MySQL). Contoh: Railway, Aiven,
+   Supabase, atau server MySQL kampus. Catat host, port, nama database, user, dan password.
+2. **Environment Variables** di Vercel → Project → Settings → Environment Variables:
+
+   | Variabel | Contoh / keterangan |
+   | --- | --- |
+   | `DJANGO_SECRET_KEY` | string acak panjang, **jangan** pakai nilai contoh |
+   | `DJANGO_DEBUG` | `0` |
+   | `DJANGO_ALLOWED_HOSTS` | `siakad-anda.vercel.app,domain-anda.com` |
+   | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://siakad-anda.vercel.app,https://domain-anda.com` |
+   | `DATABASE_URL` | `mysql://user:password@host:3306/siakad` (paling praktis) |
+   | `DB_SSL` | `1` bila MySQL mewajibkan TLS |
+   | `DB_SSL_CA` | path ke file CA certificate bila disediakan penyedia |
+
+   Alternatif `DATABASE_URL`: isi `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`
+   satu per satu. Jika `DATABASE_URL` diisi, nilainya menimpa `DB_*`.
+
+3. **Migrasi database** dijalankan sekali dari laptop (bukan saat build Vercel), dari folder
+   `siakad`:
+
+   ```powershell
+   $env:DATABASE_URL = "mysql://user:password@host:3306/siakad"
+   python manage.py migrate
+   python manage.py seed_data          # opsional: data contoh + akun demo
+   ```
+
+   Pastikan MySQL terkelola mengizinkan `CREATE FUNCTION/PROCEDURE/TRIGGER/VIEW` (objek SQL
+   di `apps.dbobjects`). Beberapa penyedia membatasi ini; jika perlu, minta fitur tersebut
+   diaktifkan atau gunakan MySQL 8.0/8.4 biasa.
+
+### 10.2 Deploy
+
+- Hubungkan repo GitHub ke Vercel. **Root Directory biarkan kosong** (Vercel menemukan
+  `siakad/manage.py`). Framework otomatis terdeteksi sebagai Django.
+- Bila kamu lebih suka mengisi Root Directory dengan `siakad`, konfigurasi cadangan
+  `siakad/vercel.json` dan `siakad/.python-version` juga sudah disiapkan.
+- Build akan menjalankan instalasi dependency + `collectstatic` otomatis. Static file
+  dilayani CDN Vercel dari `STATIC_ROOT`.
+- Setiap push ke `main` akan deploy ulang.
+
+### 10.3 Unggahan file (media)
+
+Filesystem Vercel **read-only** dan `/tmp` hanya sementara. Tanpa storage eksternal, file
+unggahan akan hilang saat instance didaur ulang. Untuk permanen, isi variabel S3-compatible
+(AWS S3, Cloudflare R2, Supabase Storage, MinIO):
+
+```text
+AWS_STORAGE_BUCKET_NAME=nama-bucket
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+AWS_S3_REGION_NAME=ap-southeast-1
+AWS_S3_ENDPOINT_URL=...          # untuk R2/Supabase/MinIO
+AWS_S3_CUSTOM_DOMAIN=...         # bila memakai domain publik/CDN
+AWS_QUERYSTRING_AUTH=0           # 0 bila bucket publik
+```
+
+### 10.4 Catatan penting
+
+- **Email/OTP**: di Vercel default-nya `console.EmailBackend`, jadi kode OTP muncul di
+  **Vercel → Deployments → Functions → Logs**. Ini disengaja; domain email di database
+  adalah domain asli kampus.
+- **Tugas terjadwal** (`pengingat_tugas`, `kirim_email`) tidak berjalan otomatis di Vercel.
+  Jalankan manual lewat laptop, atau buat cron eksternal yang memanggil endpoint/perintah.
+- **Batas ukuran request** Vercel Functions adalah 4,5 MB; unggahan lebih besar akan ditolak.
+- **Region**: `vercel.json` memakai `sin1` (Singapura) agar dekat dengan Indonesia. Samakan
+  dengan region database agar tidak lambat; ubah bila database berada di region lain.
+- Jangan commit `.env`, `.vercel`, atau kredensial database ke GitHub.

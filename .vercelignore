@@ -1,0 +1,11 @@
+.git/
+.venv/
+venv/
+__pycache__/
+*.pyc
+media/
+staticfiles/
+akun_password.csv
+.env
+.env.*
+!.env.example
